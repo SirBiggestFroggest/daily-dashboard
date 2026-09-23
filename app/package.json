@@ -1,0 +1,70 @@
+{
+  "name": "daily-dashboard",
+  "productName": "Daily Dashboard",
+  "version": "4.1.0",
+  "description": "Tasks with priorities, a month planner, an IT ticket log, pomodoro timer, brain dump and a personal check-in journal — on your machine, optionally synced across devices with your Google account.",
+  "author": {
+    "name": "Eliot Spencer",
+    "email": "eliotspencer18@gmail.com"
+  },
+  "license": "MIT",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "assets": "node tools/make-icon.js && node tools/fetch-vendor.js",
+    "prepare-renderer": "node tools/build-renderer.js",
+    "start": "npm run prepare-renderer && electron .",
+    "test": "node tools/merge-test.js && node tools/xlsx-test.js && npm run prepare-renderer && electron tools/smoke-test.js",
+    "test:merge": "node tools/merge-test.js",
+    "test:xlsx": "node tools/xlsx-test.js",
+    "dist": "npm run prepare-renderer && electron-builder --win && node tools/make-release.js",
+    "dist:installer": "npm run prepare-renderer && electron-builder --win nsis:x64 && node tools/make-release.js",
+    "dist:portable": "npm run prepare-renderer && electron-builder --win portable:x64",
+    "pack": "npm run prepare-renderer && electron-builder --dir"
+  },
+  "devDependencies": {
+    "electron": "44.4.2",
+    "electron-builder": "26.15.3"
+  },
+  "build": {
+    "appId": "com.eliotspencer.dailydashboard",
+    "productName": "Daily Dashboard",
+    "copyright": "Copyright © 2026 Eliot Spencer",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "!src/vendor",
+      "!src/renderer/**/*.map"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64", "arm64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "Daily Dashboard ${version} Setup ${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Daily Dashboard",
+      "uninstallDisplayName": "Daily Dashboard",
+      "deleteAppDataOnUninstall": false
+    },
+    "portable": {
+      "artifactName": "${productName} ${version} portable.${ext}"
+    }
+  }
+}

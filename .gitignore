@@ -1,0 +1,92 @@
+# ---------------------------------------------------------------------------
+# Dependencies
+# ---------------------------------------------------------------------------
+node_modules/
+jspm_packages/
+.pnp
+.pnp.js
+
+# ---------------------------------------------------------------------------
+# Build output
+#
+# `build/` here holds the app icons, which tools/make-icon.js generates from
+# scratch (it deliberately checks in no binary assets). Run `npm run assets`
+# after cloning to regenerate them.
+# ---------------------------------------------------------------------------
+dist/
+build/
+out/
+release/
+win-unpacked/
+mac/
+mac-arm64/
+linux-unpacked/
+*.asar
+
+# Electron / electron-builder
+.electron/
+.electron-builder-cache/
+electron-builder-output/
+
+# Tauri
+src-tauri/target/
+src-tauri/gen/
+
+# ---------------------------------------------------------------------------
+# Secrets and local configuration
+#
+# .env.example is deliberately NOT ignored -- it holds placeholders only.
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.local
+
+# Google OAuth credentials. The app normally keeps these in Electron's
+# userData folder, well outside this repo, but src/config.js will also read a
+# `google-oauth.json` bundled next to the source. This makes sure a real one
+# can never be committed by accident.
+google-oauth.json
+client_secret*.json
+
+# Signed-in account state (OAuth tokens, DPAPI-encrypted). Written to userData,
+# never here -- listed defensively.
+account.dat
+account.json
+
+# ---------------------------------------------------------------------------
+# Logs
+# ---------------------------------------------------------------------------
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# ---------------------------------------------------------------------------
+# Tests and coverage
+# ---------------------------------------------------------------------------
+coverage/
+.nyc_output/
+
+# ---------------------------------------------------------------------------
+# Supabase
+# ---------------------------------------------------------------------------
+supabase/.temp/
+supabase/.branches/
+
+# ---------------------------------------------------------------------------
+# Editors and OS cruft
+# ---------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*~

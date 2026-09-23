@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  html, body { margin:0; padding:0; height:100%; background:var(--bg,#EDE9DF); }
+  * { box-sizing: border-box; }
+  input, button, select, textarea { font-family: inherit; }
+  input::placeholder, textarea::placeholder { color:var(--ink-3); }
+  a { color:var(--accent); }
+  ::-webkit-scrollbar { width:10px; }
+  ::-webkit-scrollbar-thumb { background:var(--border-strong); border-radius:10px; border:3px solid var(--bg,#EDE9DF); }
+</style>
+</helmet>
+<div style="height:100dvh;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr);gap:12px;padding:18px 20px 20px;background:var(--bg,#EDE9DF);color:var(--ink,#16150F);font-family:var(--font-sans,'Instrument Sans',system-ui,sans-serif);-webkit-font-smoothing:antialiased">
+
+  <header style="display:flex;align-items:center;justify-content:space-between;gap:20px;padding:0 2px">
+    <div style="display:flex;align-items:center;gap:16px;min-width:0">
+      <h1 style="margin:0;font-size:22px;font-weight:700;letter-spacing:-0.02em;white-space:nowrap">IT Tickets</h1>
+      <span style="flex:none;width:1px;height:34px;background:var(--border)"></span>
+      <div style="display:flex;flex-direction:column;gap:1px;min-width:0">
+        <div style="display:flex;align-items:baseline;gap:2px;font-family:var(--font-mono);font-variant-numeric:tabular-nums;line-height:1;white-space:nowrap">
+          <span style="font-size:26px;font-weight:700;letter-spacing:-0.03em;color:var(--ink)">{{ clockHM }}</span>
+          <span style="font-size:15px;font-weight:500;color:var(--ink-3)">:{{ clockSec }}</span>
+          <span style="margin-left:5px;font-size:11px;font-weight:700;letter-spacing:0.08em;color:var(--ink-3)">{{ clockMeridiem }}</span>
+        </div>
+        <div style="font-size:12px;color:var(--ink-2);white-space:nowrap">{{ dateLabel }}</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex:none">
+      <span style="display:inline-flex;align-items:baseline;gap:6px;padding:5px 11px;background:var(--warn-bg);border:1px solid var(--warn-bd);border-radius:999px;font-size:13px;color:var(--warn-ink)"><b style="font-size:14px;color:var(--warn);font-weight:700">{{ openCount }}</b>open</span>
+      <span style="display:inline-flex;align-items:baseline;gap:6px;padding:5px 11px;background:var(--accent-soft);border:1px solid var(--accent-soft-bd);border-radius:999px;font-size:13px;color:var(--accent-ink)"><b style="font-size:14px;color:var(--accent);font-weight:700">{{ progCount }}</b>in progress</span>
+      <span style="display:inline-flex;align-items:baseline;gap:6px;padding:5px 11px;background:var(--gold-bg);border:1px solid var(--gold-bd);border-radius:999px;font-size:13px;color:var(--gold-ink)"><b style="font-size:14px;color:var(--gold);font-weight:700">{{ waitCount }}</b>waiting</span>
+      <span style="display:inline-flex;align-items:baseline;gap:6px;padding:5px 11px;background:var(--surface);border:1px solid var(--border);border-radius:999px;font-size:13px;color:var(--ink-2)"><b style="font-size:14px;color:var(--ink);font-weight:700">{{ resolvedTodayCount }}</b>resolved today</span>
+      <a href="./Daily Dashboard v3.dc.html" style="display:inline-flex;align-items:center;gap:7px;padding:7px 13px;font-size:13px;font-weight:600;color:var(--ink-2);background:var(--surface);border:1px solid var(--border);border-radius:999px;text-decoration:none;white-space:nowrap">← Dashboard</a>
+      <a href="./Personal v2.dc.html" style="display:inline-flex;align-items:center;gap:7px;padding:7px 13px;font-size:13px;font-weight:600;color:var(--ink-2);background:var(--surface);border:1px solid var(--border);border-radius:999px;text-decoration:none;white-space:nowrap">Personal</a>
+    </div>
+  </header>
+
+  <main style="min-height:0;padding:18px;background:var(--surface);border:1px solid var(--border);border-radius:14px;display:grid;grid-template-rows:auto minmax(0,1fr);gap:12px">
+
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 11px;background:var(--surface-alt);border:1px solid var(--border-soft);border-radius:10px">
+      <button onClick="{{ startNew }}" title="Log a new ticket (N)" style="{{ newBtnStyle }}">＋ New ticket</button>
+      <span style="margin-left:4px;font-size:10px;font-weight:700;letter-spacing:0.12em;color:var(--ink-3)">STATUS</span>
+      <div style="display:flex;gap:2px;padding:2px;background:var(--bg);border-radius:8px">
+        <sc-for list="{{ statusChoices }}" as="o" hint-placeholder-count="5">
+          <button onClick="{{ o.pick }}" title="{{ o.title }}" style="{{ o.style }}">{{ o.label }}</button>
+        </sc-for>
+      </div>
+      <div style="position:relative">
+        <button onClick="{{ toggleDateMenu }}" title="Filter by the day the ticket was logged" style="{{ dateBtnStyle }}">{{ dateLabelShort }}<span style="font-size:9px;color:var(--ink-4)">▼</span></button>
+        <sc-if value="{{ dateMenuOpen }}">
+          <div style="position:absolute;top:calc(100% + 6px);left:0;z-index:30;min-width:272px;padding:5px;background:var(--surface-alt);border:1px solid var(--border-strong);border-radius:10px;box-shadow:0 8px 24px var(--shadow)">
+            <sc-for list="{{ dateChoices }}" as="o" hint-placeholder-count="7">
+              <button onClick="{{ o.pick }}" style="{{ o.style }}">{{ o.label }}<span style="{{ o.tickStyle }}">{{ o.tick }}</span></button>
+            </sc-for>
+            <div style="display:flex;align-items:center;gap:6px;padding:8px 9px 4px;margin-top:4px;border-top:1px solid var(--border-soft)">
+              <input type="date" value="{{ dateFrom }}" onChange="{{ onDateFrom }}" aria-label="From date" style="width:100%;padding:6px 8px;font-family:var(--font-mono);font-size:11.5px;color:var(--ink);background:var(--surface);border:1.5px solid var(--border);border-radius:7px;outline:none">
+              <span style="font-size:11px;color:var(--ink-3)">to</span>
+              <input type="date" value="{{ dateTo }}" onChange="{{ onDateTo }}" aria-label="To date" style="width:100%;padding:6px 8px;font-family:var(--font-mono);font-size:11.5px;color:var(--ink);background:var(--surface);border:1.5px solid var(--border);border-radius:7px;outline:none">
+            </div>
+          </div>
+        </sc-if>
+      </div>
+      <input value="{{ query }}" onChange="{{ onQuery }}" placeholder="Search ID, issue, person…" aria-label="Search tickets" style="width:190px;padding:6px 11px;font-size:12.5px;color:var(--ink);background:var(--surface);border:1.5px solid var(--border);border-radius:999px;outline:none" style-focus="width:190px;padding:6px 11px;font-size:12.5px;color:var(--ink);background:var(--surface);border:1.5px solid var(--accent);border-radius:999px;outline:none">
+      <span style="flex:1;min-width:4px"></span>
+      <span style="font-size:12px;color:var(--ink-3);white-space:nowrap">{{ countLabel }}</span>
+      <sc-if value="{{ filtersActive }}">
+        <button onClick="{{ clearFilters }}" style="flex:none;padding:5px 10px;font-size:11px;font-weight:700;letter-spacing:0.05em;color:var(--accent);background:var(--accent-soft);border:none;border-radius:999px;cursor:pointer">CLEAR</button>
+      </sc-if>
+      <button onClick="{{ exportExcel }}" title="Save every ticket and log entry as an Excel workbook" style="display:flex;align-items:center;gap:7px;padding:6px 12px;font-size:12px;font-weight:700;letter-spacing:0.03em;color:var(--accent-ink);background:var(--accent-soft);border:1px solid var(--accent-soft-bd);border-radius:8px;cursor:pointer" style-hover="display:flex;align-items:center;gap:7px;padding:6px 12px;font-size:12px;font-weight:700;letter-spacing:0.03em;color:var(--on-accent);background:var(--accent);border:1px solid var(--accent);border-radius:8px;cursor:pointer">📊 EXPORT TO EXCEL</button>
+    </div>
+
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:12px;min-height:0">
+
+      <div style="display:flex;flex-direction:column;gap:8px;min-height:0">
+
+        <sc-if value="{{ composing }}">
+          <div style="display:flex;flex-direction:column;gap:11px;padding:16px;background:var(--surface-alt);border:1.5px solid var(--accent-soft-bd);border-radius:12px">
+            <div style="display:flex;align-items:center;gap:10px">
+              <span style="font-size:11px;font-weight:700;letter-spacing:0.14em;color:var(--accent-ink)">NEW TICKET</span>
+              <span style="flex:1;height:1px;background:var(--border-soft)"></span>
+              <span style="font-size:11.5px;color:var(--ink-3)">Logged by IT — users do not enter tickets here</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;padding:10px 13px;background:var(--accent-wash);border:1px dashed var(--accent-soft-bd);border-radius:9px">
+              <span style="font-size:10px;font-weight:700;letter-spacing:0.12em;color:var(--accent-ink)">TICKET ID</span>
+              <span style="font-family:var(--font-mono);font-size:22px;font-weight:700;letter-spacing:-0.02em;color:var(--accent)">{{ nextId }}</span>
+              <span style="font-size:11.5px;color:var(--ink-3);line-height:1.4">{{ nextIdNote }}</span>
+            </div>
+            <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:9px">
+              <label style="display:flex;flex-direction:column;gap:4px"><span style="font-size:10px;font-weight:700;letter-spacing:0.1em;color:var(--ink-3)">ISSUE</span>
+                <input ref="{{ setTitleRef }}" value="{{ draftTitle }}" onChange="{{ onDraftTitle }}" onKeyDown="{{ onDraftKey }}" placeholder="Short summary, e.g. Outlook will not open" style="padding:8px 11px;font-size:13px;color:var(--ink);background:var(--surface);border:1.5px solid var(--border);border-radius:8px;outline:none"></label>
+              <label style="display:flex;flex-direction:column;gap:4px"><span style="font-size:10px;font-weight:700;letter-spacing:0.1em;color:var(--ink-3)">REPORTED BY</span>
+                <input value="{{ draftReporter }}" onChange="{{ onDraftReporter }}" onKeyDown="{{ onDraftKey }}" placeholder="Name · department" style="padding:8px 11px;font-size:13px;color:var(--ink);background:var(--surface);border:1.5px solid var(--border);border-radius:8px;outline:none"></label>
+              <label style="display:flex;flex-direction:column;gap:4px"><span style="font-size:10px;font-weight:700;letter-spacing:0.1em;color:var(--ink-3)">CATEGORY</span>
+                <select value="{{ draftCat }}" onChange="{{ onDraftCat }}" style="padding:8px 11px;font-size:13px;color:var(--ink);background:var(--surface);border:1.5px solid var(--border);border-radius:8px;outline:none">
+                  <sc-for list="{{ catOptions }}" as="c" hint-placeholder-count="6"><option value="{{ c.v }}">{{ c.v }}</option></sc-for>
+                </select></label>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 2fr;gap:9px">
+              <label style="display:flex;flex-direction:column;gap:4px"><span style="font-size:10px;font-weight:700;letter-spacing:0.1em;color:var(--ink-3)">PRIORITY</span>
+                <select value="{{ draftPri }}" onChange="{{ onDraftPri }}" style="padding:8px 11px;font-size:13px;color:var(--ink);background:var(--surface);border:1.5px solid var(--border);border-radius:8px;outline:none">
+                  <sc-for list="{{ priOptions }}" as="p" hint-placeholder-count="4"><option value="{{ p.v }}">{{ p.label }}</option></sc-for>
+                </select></label>
+              <label style="display:flex;flex-direction:column;gap:4px"><span style="font-size:10px;font-weight:700;letter-spacing:0.1em;color:var(--ink-3)">STATUS</span>
+                <select value="{{ draftStatus }}" onChange="{{ onDraftStatus }}" style="padding:8px 11px;font-size:13px;color:var(--ink);background:var(--surface);border:1.5px solid var(--border);border-radius:8px;outline:none">
+                  <sc-for list="{{ statusOptions }}" as="s" hint-placeholder-count="4"><option value="{{ s.v }}">{{ s.label }}</option></sc-for>
+                </select></label>
+              <label style="display:flex;flex-direction:column;gap:4px"><span style="font-size:10px;font-weight:700;letter-spacing:0.1em;color:var(--ink-3)">FIRST LOG ENTRY (OPTIONAL)</span>
+                <input value="{{ draftFirstLog }}" onChange="{{ onDraftFirstLog }}" onKeyDown="{{ onDraftKey }}" placeholder="What you have done so far" style="padding:8px 11px;font-size:13px;color:var(--ink);background:var(--surface);border:1.5px solid var(--border);border-radius:8px;outline:none"></label>
+            </div>
+            <label style="display:flex;flex-direction:column;gap:4px"><span style="font-size:10px;font-weight:700;letter-spacing:0.1em;color:var(--ink-3)">DETAILS</span>
+              <textarea value="{{ draftDesc }}" onChange="{{ onDraftDesc }}" placeholder="What is happening, error messages, what you have already tried…" style="resize:none;height:62px;padding:8px 11px;font-size:13px;line-height:1.45;color:var(--ink);background:var(--surface);border:1.5px solid var(--border);border-radius:8px;outline:none"></textarea></label>
+            <div style="display:flex;align-items:center;gap:8px">
+              <button onClick="{{ createTicket }}" style="{{ newBtnStyle }}">{{ createLabel }}</button>
+              <button onClick="{{ cancelNew }}" style="padding:9px 16px;font-size:13px;font-weight:600;color:var(--ink-2);background:transparent;border:1px solid var(--border);border-radius:8px;cursor:pointer">Cancel</button>
+              <span style="flex:1"></span>
+              <span style="font-size:11.5px;color:var(--ink-3)">Creating it writes the first log entry automatically.</span>
+            </div>
+            <sc-if value="{{ hasFormError }}">
+              <div style="padding:8px 11px;font-size:12.5px;color:var(--warn-ink);background:var(--warn-bg);border:1px solid var(--warn-bd);border-radius:8px">{{ formError }}</div>
+            </sc-if>
+          </div>
+        </sc-if>
+
+        <div style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px;padding-right:2px">
+          <sc-for list="{{ groups }}" as="g" hint-placeholder-count="2">
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <div style="display:flex;align-items:center;gap:10px;padding:2px 4px 0">
+                <span style="font-size:11px;font-weight:700;letter-spacing:0.14em;color:var(--ink-3)">{{ g.label }}</span>
+                <span style="flex:1;height:1px;background:var(--border-soft)"></span>
+                <span style="font-size:11px;color:var(--ink-4)">{{ g.countLabel }}</span>
+              </div>
+              <sc-for list="{{ g.tickets }}" as="t" hint-placeholder-count="3">
+                <div onClick="{{ t.select }}" title="{{ t.title }}" style="{{ t.rowStyle }}">
+                  <span style="font-family:var(--font-mono);font-size:13px;font-weight:700;letter-spacing:-0.01em;color:var(--ink)">{{ t.id }}</span>
+                  <span style="display:block;min-width:0">
+                    <span style="display:block;font-size:14px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ t.titleText }}</span>
+                    <span style="display:block;margin-top:2px;font-size:11.5px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ t.meta }}</span>
+                  </span>
+                  <span style="display:flex;align-items:center;gap:7px">
+                    <span style="{{ t.priStyle }}">{{ t.priLabel }}</span>
+                    <span style="{{ t.statusStyle }}">{{ t.statusLabel }}</span>
+                    <span style="font-family:var(--font-mono);font-size:11px;color:var(--ink-4);white-space:nowrap">{{ t.age }}</span>
+                  </span>
+                </div>
+              </sc-for>
+            </div>
+          </sc-for>
+          <sc-if value="{{ noTickets }}">
+            <div style="padding:26px 20px;text-align:center;border:1px dashed var(--border);border-radius:10px">
+              <div style="font-size:15px;font-weight:600;color:var(--ink-2)">{{ emptyTitle }}</div>
+              <div style="margin-top:6px;font-size:13px;line-height:1.5;color:var(--ink-3)">{{ emptyHint }}</div>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+
+      <div style="min-height:0">
+        <sc-if value="{{ hasSelection }}" hint-placeholder-val="{{ true }}">
+          <div style="height:100%;display:flex;flex-direction:column;gap:11px;min-height:0;padding:15px;background:var(--surface-alt);border:1px solid var(--border-soft);border-radius:12px">
+            <div style="display:flex;align-items:flex-start;gap:10px">
+              <span style="font-family:var(--font-mono);font-size:19px;font-weight:700;letter-spacing:-0.02em;color:var(--ink)">{{ sel.id }}</span>
+              <span style="flex:1"></span>
+              <span style="{{ sel.statusStyle }}">{{ sel.statusLabel }}</span>
+              <button onClick="{{ sel.remove }}" title="Delete this ticket" style="display:flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;color:var(--ink-4);background:transparent;border:none;border-radius:6px;cursor:pointer;font-size:17px;line-height:1" style-hover="display:flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;color:var(--warn);background:var(--warn-wash);border:none;border-radius:6px;cursor:pointer;font-size:17px;line-height:1">×</button>
+            </div>
+            <div onClick="{{ sel.startEditTitle }}" title="Click to edit" style="font-size:15px;font-weight:600;line-height:1.35;color:var(--ink);cursor:text">{{ sel.title }}</div>
+            <div style="display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:12.5px">
+              <span style="color:var(--ink-3);white-space:nowrap">Reported by</span><span style="color:var(--ink);font-weight:500">{{ sel.reporter }}</span>
+              <span style="color:var(--ink-3);white-space:nowrap">Category</span><span style="color:var(--ink);font-weight:500">{{ sel.cat }}</span>
+              <span style="color:var(--ink-3);white-space:nowrap">Priority</span><span style="color:var(--ink);font-weight:500">{{ sel.priText }}</span>
+              <span style="color:var(--ink-3);white-space:nowrap">Logged</span><span style="color:var(--ink);font-weight:500">{{ sel.loggedAt }}</span>
+            </div>
+            <sc-if value="{{ sel.hasDesc }}">
+              <div style="padding:9px 11px;font-size:12.5px;line-height:1.5;color:var(--ink-2);background:var(--surface);border:1px solid var(--border-soft);border-radius:8px;white-space:pre-wrap">{{ sel.desc }}</div>
+            </sc-if>
+            <div style="display:flex;align-items:center;gap:9px;margin-top:2px">
+              <span style="font-size:10px;font-weight:700;letter-spacing:0.14em;color:var(--ink-3)">ACTIVITY LOG</span>
+              <span style="flex:1;height:1px;background:var(--border-soft)"></span>
+              <span style="font-size:11px;color:var(--ink-4)">{{ sel.logCountLabel }}</span>
+            </div>
+            <div style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;padding-left:5px;border-left:2px solid var(--border-soft)">
+              <sc-for list="{{ sel.log }}" as="e" hint-placeholder-count="3">
+                <div style="position:relative;padding:7px 0 7px 14px">
+                  <span style="{{ e.dotStyle }}"></span>
+                  <div style="display:flex;align-items:baseline;gap:8px">
+                    <span style="font-family:var(--font-mono);font-size:10.5px;color:var(--ink-4)">{{ e.when }}</span>
+                    <span style="flex:1"></span>
+                    <button onClick="{{ e.remove }}" title="Delete this entry" style="padding:0;color:var(--ink-4);background:transparent;border:none;cursor:pointer;font-size:13px;line-height:1">×</button>
+                  </div>
+                  <div style="font-size:12.5px;line-height:1.45;color:var(--ink-2);margin-top:1px;white-space:pre-wrap">{{ e.text }}</div>
+                </div>
+              </sc-for>
+            </div>
+            <div style="display:flex;gap:6px">
+              <input ref="{{ setLogRef }}" value="{{ logDraft }}" onChange="{{ onLogDraft }}" onKeyDown="{{ onLogKey }}" placeholder="Add a log entry — what did you do?" aria-label="Add a log entry" style="flex:1;min-width:0;padding:8px 11px;font-size:12.5px;color:var(--ink);background:var(--surface);border:1.5px solid var(--border);border-radius:8px;outline:none" style-focus="flex:1;min-width:0;padding:8px 11px;font-size:12.5px;color:var(--ink);background:var(--surface);border:1.5px solid var(--accent);border-radius:8px;outline:none">
+              <button onClick="{{ addLog }}" style="flex:none;padding:0 14px;font-size:12.5px;font-weight:600;color:var(--on-accent);background:var(--accent);border:none;border-radius:8px;cursor:pointer">Log</button>
+            </div>
+            <div style="display:flex;gap:7px;flex-wrap:wrap">
+              <sc-for list="{{ sel.statusActions }}" as="a" hint-placeholder-count="3">
+                <button onClick="{{ a.pick }}" style="{{ a.style }}">{{ a.label }}</button>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ noSelection }}">
+          <div style="height:100%;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:var(--surface-alt);border:1px dashed var(--border);border-radius:12px">
+            <div>
+              <div style="font-size:15px;font-weight:600;color:var(--ink-2)">No ticket selected.</div>
+              <div style="margin-top:6px;font-size:13px;line-height:1.5;color:var(--ink-3)">Pick one on the left to see its activity log,<br>or log a new one with <b style="font-family:var(--font-mono)">N</b>.</div>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </main>
+
+  <sc-if value="{{ hasNote }}">
+    <div style="position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;padding:10px 16px;font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--border-strong);border-radius:999px;box-shadow:0 6px 22px var(--shadow)">
+      {{ note }}
+      <button onClick="{{ clearNote }}" style="padding:0;color:var(--ink-4);background:transparent;border:none;cursor:pointer;font-size:15px;line-height:1">×</button>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+
+<script type="text/x-dc" data-dc-script data-props="{&quot;historyDays&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:90,&quot;min&quot;:7,&quot;max&quot;:365,&quot;unit&quot;:&quot;days&quot;,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Tickets&quot;}}">
+class Component extends DCLogic {
+  state = Object.assign(this.load(), this.loadTheme());
+  KEY = 'dailyDashboard.it.v1';
+
+  // ---------- theme (mirrors the dashboard so all three pages match) ----------
+  themes() {
+    return {
+      sage:   { ah: 160, ac: 0.075, nh: 90,  nf: 1 },
+      clay:   { ah: 45,  ac: 0.115, nh: 65,  nf: 1.1 },
+      indigo: { ah: 274, ac: 0.115, nh: 280, nf: 0.7 },
+      ocean:  { ah: 228, ac: 0.10,  nh: 240, nf: 0.7 },
+      plum:   { ah: 340, ac: 0.10,  nh: 330, nf: 0.7 },
+      slate:  { ah: 250, ac: 0.03,  nh: 250, nf: 0.35 }
+    };
+  }
+  fonts() {
+    return {
+      instrument: { sans: "'Instrument Sans',system-ui,sans-serif", mono: "'JetBrains Mono',ui-monospace,monospace" },
+      work:       { sans: "'Work Sans',system-ui,sans-serif",       mono: "'IBM Plex Mono',ui-monospace,monospace" },
+      sora:       { sans: "'Sora',system-ui,sans-serif",            mono: "'JetBrains Mono',ui-monospace,monospace" },
+      newsreader: { sans: "'Newsreader',Georgia,serif",             mono: "'IBM Plex Mono',ui-monospace,monospace" }
+    };
+  }
+  paletteFor(key, dark) {
+    const t = this.themes()[key] || this.themes().sage;
+    const nh = t.nh, ah = t.ah, ac = t.ac, nf = t.nf;
+    const n = (l, c) => 'oklch(' + l + '% ' + +(c * nf).toFixed(4) + ' ' + nh + ')';
+    const a = (l, m) => 'oklch(' + l + '% ' + +(ac * m).toFixed(4) + ' ' + ah + ')';
+    const w = (l, c) => 'oklch(' + l + '% ' + c + ' 45)';
+    const g = (l, c) => 'oklch(' + l + '% ' + c + ' 85)';
+    const L = {
+      '--bg': n(93, 0.016), '--surface': n(97.6, 0.012), '--surface-alt': n(99.6, 0.005),
+      '--surface-mute': n(95.6, 0.014), '--chip': n(94.6, 0.016),
+      '--border': n(87.5, 0.018), '--border-soft': n(90.5, 0.015), '--border-strong': n(80, 0.018),
+      '--check-border': n(70, 0.015),
+      '--ink': n(20, 0.012), '--ink-2': n(40, 0.012), '--ink-3': n(52, 0.012), '--ink-4': n(62, 0.012), '--on-ink': n(97, 0.01),
+      '--accent': a(40, 1), '--accent-strong': a(32, 1), '--accent-soft': a(93, 0.28),
+      '--accent-soft-bd': a(86, 0.33), '--accent-wash': a(96.5, 0.16), '--accent-ink': a(42, 0.75), '--on-accent': n(97.5, 0.01),
+      '--warn': w(50, 0.15), '--warn-ink': w(41, 0.14), '--warn-bg': w(91, 0.045), '--warn-wash': w(96.5, 0.02),
+      '--warn-bd': w(88, 0.05), '--warn-bd-strong': w(74, 0.08),
+      '--gold': g(55, 0.1), '--gold-ink': g(45, 0.08), '--gold-bg': g(92, 0.045), '--gold-bd': g(86, 0.055),
+      '--shadow': 'oklch(16% 0.01 ' + nh + ' / 0.18)'
+    };
+    if (!dark) return L;
+    return Object.assign({}, L, {
+      '--bg': n(15, 0.01), '--surface': n(19.5, 0.012), '--surface-alt': n(23, 0.014),
+      '--surface-mute': n(26, 0.014), '--chip': n(28, 0.016),
+      '--border': n(31, 0.014), '--border-soft': n(27, 0.014), '--border-strong': n(42, 0.016),
+      '--check-border': n(52, 0.016),
+      '--ink': n(95, 0.01), '--ink-2': n(80, 0.012), '--ink-3': n(68, 0.012), '--ink-4': n(58, 0.012), '--on-ink': n(16, 0.01),
+      '--accent': a(76, 0.75), '--accent-strong': a(84, 0.6), '--accent-soft': a(28, 0.4),
+      '--accent-soft-bd': a(36, 0.45), '--accent-wash': a(24, 0.25), '--accent-ink': a(80, 0.5), '--on-accent': n(16, 0.012),
+      '--warn': w(72, 0.13), '--warn-ink': w(84, 0.1), '--warn-bg': w(30, 0.06), '--warn-wash': w(24, 0.035),
+      '--warn-bd': w(36, 0.06), '--warn-bd-strong': w(50, 0.09),
+      '--gold': g(80, 0.12), '--gold-ink': g(86, 0.08), '--gold-bg': g(28, 0.05), '--gold-bd': g(36, 0.055),
+      '--shadow': 'oklch(4% 0.01 ' + nh + ' / 0.4)'
+    });
+  }
+  loadTheme() {
+    const t = { themeKey: 'sage', themeMode: 'light', fontKey: 'instrument', sysDark: false };
+    try {
+      const raw = localStorage.getItem('dailyDashboard.v2');
+      if (raw) {
+        const s = JSON.parse(raw);
+        if (s.themeKey) t.themeKey = s.themeKey;
+        if (s.mode) t.themeMode = s.mode;
+        if (s.fontKey) t.fontKey = s.fontKey;
+      }
+      t.sysDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    } catch (e) {}
+    return t;
+  }
+  isDark() {
+    const m = this.state.themeMode;
+    return m === 'dark' || (m === 'auto' && this.state.sysDark);
+  }
+  themeCss() {
+    const p = this.paletteFor(this.state.themeKey, this.isDark());
+    const fo = this.fonts()[this.state.fontKey] || this.fonts().instrument;
+    return ':root{' + Object.keys(p).map(k => k + ':' + p[k]).join(';') +
+      ';--font-sans:' + fo.sans + ';--font-mono:' + fo.mono +
+      ';color-scheme:' + (this.isDark() ? 'dark' : 'light') + '}';
+  }
+  applyTheme() {
+    const s = this.state;
+    const sig = [s.themeKey, s.themeMode, s.fontKey, s.sysDark].join('|');
+    if (sig === this._sig) return;
+    this._sig = sig;
+    let el = document.getElementById('dd-theme');
+    if (!el) { el = document.createElement('style'); el.id = 'dd-theme'; document.head.appendChild(el); }
+    el.textContent = this.themeCss();
+  }
+
+  // ---------- state ----------
+  defaults() {
+    return {
+      tickets: [], seq: {},
+      statusFilter: 'all', dateFilter: '7d', dateFrom: '', dateTo: '', query: '',
+      selectedId: '', dateMenuOpen: false, note: '',
+      composing: false, formError: '',
+      draftTitle: '', draftReporter: '', draftCat: 'Hardware', draftPri: 'norm',
+      draftStatus: 'open', draftFirstLog: '', draftDesc: '',
+      logDraft: ''
+    };
+  }
+  /**
+   * Tickets live on disk keyed by their ID, not as a list. That is what lets
+   * sync merge two machines ticket-by-ticket and log-entry-by-log-entry
+   * instead of picking one whole list and discarding the other. The UI keeps
+   * working with an array, so the conversion happens only here.
+   */
+  load() {
+    const d = this.defaults();
+    try {
+      const raw = localStorage.getItem('dailyDashboard.it.v1');
+      if (raw) {
+        const s = JSON.parse(raw);
+        ['seq', 'statusFilter', 'dateFilter', 'dateFrom', 'dateTo'].forEach(k => {
+          if (s[k] !== undefined && s[k] !== null) d[k] = s[k];
+        });
+        const t = s.tickets;
+        if (Array.isArray(t)) d.tickets = t.filter(Boolean);
+        else if (t && typeof t === 'object') d.tickets = Object.keys(t).map(k => t[k]).filter(Boolean);
+      }
+    } catch (e) {}
+    // Newest first is the order every view starts from.
+    d.tickets.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    return d;
+  }
+  persist() {
+    try {
+      const s = this.state;
+      const byId = {};
+      s.tickets.forEach(t => { if (t && t.id) byId[t.id] = t; });
+      localStorage.setItem(this.KEY, JSON.stringify({
+        tickets: byId, seq: s.seq,
+        statusFilter: s.statusFilter, dateFilter: s.dateFilter, dateFrom: s.dateFrom, dateTo: s.dateTo
+      }));
+    } catch (e) {}
+  }
+  set(patch, cb) { this.setState(patch, () => { this.persist(); if (cb) cb(); }); }
+
+  componentDidMount() {
+    this.applyTheme();
+    this.clock = setInterval(() => this.forceUpdate(), 1000);
+    this.onKey = e => this.handleKey(e);
+    document.addEventListener('keydown', this.onKey);
+    this.onStorage = e => { if (!e.key || e.key === 'dailyDashboard.v2') this.setState(this.loadTheme()); };
+    window.addEventListener('storage', this.onStorage);
+    try {
+      this.mq = window.matchMedia('(prefers-color-scheme: dark)');
+      this.onScheme = e => this.setState({ sysDark: e.matches });
+      this.mq.addEventListener('change', this.onScheme);
+    } catch (e) {}
+  }
+  componentDidUpdate() { this.applyTheme(); }
+  componentWillUnmount() {
+    if (this.clock) clearInterval(this.clock);
+    if (this.noteTimer) clearTimeout(this.noteTimer);
+    document.removeEventListener('keydown', this.onKey);
+    if (this.onStorage) window.removeEventListener('storage', this.onStorage);
+    if (this.mq && this.onScheme) this.mq.removeEventListener('change', this.onScheme);
+  }
+  handleKey(e) {
+    const el = e.target;
+    const typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
+    if (e.key === 'Escape') {
+      if (this.state.dateMenuOpen) { e.preventDefault(); this.setState({ dateMenuOpen: false }); }
+      else if (this.state.composing) { e.preventDefault(); this.cancelNew(); }
+      else if (typing) el.blur();
+      return;
+    }
+    if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === 'n') { e.preventDefault(); this.startNew(); }
+    else if (k === 'e') { e.preventDefault(); this.exportExcel(); }
+  }
+
+  // ---------- dates & ids ----------
+  ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  parseYmd(s) {
+    const [y, m, d] = String(s || '').split('-').map(Number);
+    return new Date(y || 1970, (m || 1) - 1, d || 1);
+  }
+  /** The stamp an ID starts with: DDMMYY, e.g. 21 Sep 2026 -> "210926". */
+  idStamp(date) {
+    return String(date.getDate()).padStart(2, '0') +
+      String(date.getMonth() + 1).padStart(2, '0') +
+      String(date.getFullYear() % 100).padStart(2, '0');
+  }
+  /**
+   * The next ID for today. The per-day counter is stored, not derived from the
+   * tickets that happen to exist, so deleting a ticket never hands its number
+   * to the next one. Past 99 it simply grows a digit rather than colliding.
+   */
+  nextIdFor(date) {
+    const stamp = this.idStamp(date);
+    const n = ((this.state.seq || {})[stamp] || 0) + 1;
+    return { stamp, n, id: stamp + String(n).padStart(2, '0') };
+  }
+
+  // ---------- reference data ----------
+  categories() { return ['Hardware', 'Software', 'Network', 'Account', 'Printer', 'Other']; }
+  priorities() {
+    return [
+      { v: 'crit', label: 'Critical', short: 'CRIT' },
+      { v: 'high', label: 'High', short: 'HIGH' },
+      { v: 'norm', label: 'Normal', short: '·' },
+      { v: 'low', label: 'Low', short: 'LOW' }
+    ];
+  }
+  statuses() {
+    return [
+      { v: 'open', label: 'Open', chip: 'OPEN' },
+      { v: 'prog', label: 'In progress', chip: 'IN PROGRESS' },
+      { v: 'wait', label: 'Waiting on user', chip: 'WAITING' },
+      { v: 'done', label: 'Resolved', chip: 'RESOLVED' },
+      { v: 'closed', label: 'Closed', chip: 'CLOSED' }
+    ];
+  }
+  priMeta(v) { return this.priorities().find(p => p.v === v) || this.priorities()[2]; }
+  statusMeta(v) { return this.statuses().find(s => s.v === v) || this.statuses()[0]; }
+  priRank(v) { return ['crit', 'high', 'norm', 'low'].indexOf(v === undefined ? 'norm' : v); }
+
+  // ---------- creating ----------
+  startNew = () => this.setState({ composing: true, formError: '' }, () => {
+    setTimeout(() => { if (this.titleRef) this.titleRef.focus(); }, 40);
+  });
+  cancelNew = () => this.setState({
+    composing: false, formError: '',
+    draftTitle: '', draftReporter: '', draftFirstLog: '', draftDesc: ''
+  });
+  setTitleRef = el => { this.titleRef = el; };
+  onDraftTitle = e => this.setState({ draftTitle: e.target.value, formError: '' });
+  onDraftReporter = e => this.setState({ draftReporter: e.target.value });
+  onDraftCat = e => this.setState({ draftCat: e.target.value });
+  onDraftPri = e => this.setState({ draftPri: e.target.value });
+  onDraftStatus = e => this.setState({ draftStatus: e.target.value });
+  onDraftFirstLog = e => this.setState({ draftFirstLog: e.target.value });
+  onDraftDesc = e => this.setState({ draftDesc: e.target.value });
+  onDraftKey = e => { if (e.key === 'Enter') { e.preventDefault(); this.createTicket(); } };
+
+  uid(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  logEntry(text) { return { id: this.uid('l'), at: Date.now(), text }; }
+
+  createTicket = () => {
+    const s = this.state;
+    const title = (s.draftTitle || '').trim();
+    if (!title) return this.setState({ formError: 'Give the ticket a one-line summary before creating it.' });
+
+    const now = new Date();
+    const { stamp, n, id } = this.nextIdFor(now);
+    const log = [this.logEntry('Ticket created')];
+    const first = (s.draftFirstLog || '').trim();
+    if (first) log.push(this.logEntry(first));
+
+    const ticket = {
+      id, title,
+      reporter: (s.draftReporter || '').trim(),
+      cat: s.draftCat || 'Other',
+      pri: s.draftPri || 'norm',
+      status: s.draftStatus || 'open',
+      desc: (s.draftDesc || '').trim(),
+      created: this.ymd(now), createdAt: now.getTime(), updatedAt: now.getTime(),
+      resolvedAt: (s.draftStatus === 'done' || s.draftStatus === 'closed') ? now.getTime() : null,
+      log
+    };
+
+    const seq = Object.assign({}, s.seq || {});
+    seq[stamp] = n;
+
+    this.set({
+      tickets: [ticket].concat(s.tickets), seq,
+      composing: false, formError: '', selectedId: id,
+      draftTitle: '', draftReporter: '', draftFirstLog: '', draftDesc: ''
+    }, () => this.note('Ticket ' + id + ' logged.'));
+  };
+
+  // ---------- updating ----------
+  patchTicket(id, patch, logText) {
+    const tickets = this.state.tickets.map(t => {
+      if (t.id !== id) return t;
+      const next = Object.assign({}, t, patch, { updatedAt: Date.now() });
+      if (logText) next.log = (t.log || []).concat([this.logEntry(logText)]);
+      return next;
+    });
+    this.set({ tickets });
+  }
+  setStatus(id, v) {
+    const meta = this.statusMeta(v);
+    const patch = { status: v };
+    if (v === 'done' || v === 'closed') patch.resolvedAt = Date.now();
+    else patch.resolvedAt = null;
+    this.patchTicket(id, patch, 'Status → ' + meta.label);
+  }
+  removeTicket(id) {
+    this.set({
+      tickets: this.state.tickets.filter(t => t.id !== id),
+      selectedId: this.state.selectedId === id ? '' : this.state.selectedId
+    }, () => this.note('Ticket ' + id + ' deleted. Its number will not be reused.'));
+  }
+  startEditTitle(id, current) {
+    const next = window.prompt('Ticket ' + id + ' — issue', current);
+    if (next === null) return;
+    const text = next.trim();
+    if (!text || text === current) return;
+    this.patchTicket(id, { title: text }, 'Issue reworded');
+  }
+  setLogRef = el => { this.logRef = el; };
+  onLogDraft = e => this.setState({ logDraft: e.target.value });
+  onLogKey = e => { if (e.key === 'Enter') { e.preventDefault(); this.addLog(); } };
+  addLog = () => {
+    const text = (this.state.logDraft || '').trim();
+    const id = this.state.selectedId;
+    if (!text || !id) return;
+    this.setState({ logDraft: '' });
+    this.patchTicket(id, {}, text);
+  };
+  removeLog(ticketId, entryId) {
+    const tickets = this.state.tickets.map(t =>
+      t.id === ticketId ? Object.assign({}, t, { log: (t.log || []).filter(e => e.id !== entryId) }) : t);
+    this.set({ tickets });
+  }
+  selectTicket(id) { this.set({ selectedId: id, logDraft: '' }); }
+
+  // ---------- filtering ----------
+  onQuery = e => this.setState({ query: e.target.value });
+  setDateFilter(v) { this.set({ dateFilter: v, dateMenuOpen: false }); }
+  onDateFrom = e => this.set({ dateFrom: e.target.value, dateFilter: 'custom' });
+  onDateTo = e => this.set({ dateTo: e.target.value, dateFilter: 'custom' });
+  toggleDateMenu = () => this.setState({ dateMenuOpen: !this.state.dateMenuOpen });
+  setStatusFilter(v) { this.set({ statusFilter: v }); }
+  clearFilters = () => this.set({ statusFilter: 'all', dateFilter: '7d', dateFrom: '', dateTo: '', query: '', dateMenuOpen: false });
+  filtersActive() {
+    const s = this.state;
+    return s.statusFilter !== 'all' || s.dateFilter !== '7d' || !!(s.query || '').trim();
+  }
+  dateWindow() {
+    const s = this.state;
+    const now = new Date();
+    const startOf = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const dayMs = 86400000;
+    const today = startOf(now);
+    switch (s.dateFilter) {
+      case 'today': return { from: today, to: today + dayMs - 1, label: 'Today' };
+      case 'yesterday': return { from: today - dayMs, to: today - 1, label: 'Yesterday' };
+      case '7d': return { from: today - 6 * dayMs, to: today + dayMs - 1, label: 'Last 7 days' };
+      case '30d': return { from: today - 29 * dayMs, to: today + dayMs - 1, label: 'Last 30 days' };
+      case 'month': return { from: new Date(now.getFullYear(), now.getMonth(), 1).getTime(), to: today + dayMs - 1, label: 'This month' };
+      case 'custom': {
+        const from = s.dateFrom ? startOf(this.parseYmd(s.dateFrom)) : -Infinity;
+        const to = s.dateTo ? startOf(this.parseYmd(s.dateTo)) + dayMs - 1 : Infinity;
+        const fmt = v => this.parseYmd(v).toLocaleDateString([], { day: 'numeric', month: 'short' });
+        const label = s.dateFrom || s.dateTo
+          ? (s.dateFrom ? fmt(s.dateFrom) : 'start') + ' – ' + (s.dateTo ? fmt(s.dateTo) : 'now')
+          : 'Custom range';
+        return { from, to, label };
+      }
+      default: return { from: -Infinity, to: Infinity, label: 'All time' };
+    }
+  }
+  visibleTickets() {
+    const s = this.state;
+    const win = this.dateWindow();
+    const q = (s.query || '').trim().toLowerCase();
+    return s.tickets.filter(t => {
+      if (s.statusFilter !== 'all') {
+        if (s.statusFilter === 'done') { if (t.status !== 'done' && t.status !== 'closed') return false; }
+        else if (t.status !== s.statusFilter) return false;
+      }
+      const at = t.createdAt || 0;
+      if (at < win.from || at > win.to) return false;
+      if (q) {
+        const hay = (t.id + ' ' + t.title + ' ' + (t.reporter || '') + ' ' + (t.cat || '') + ' ' + (t.desc || '')).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+  }
+
+  // ---------- export ----------
+  note(msg) {
+    this.setState({ note: msg });
+    if (this.noteTimer) clearTimeout(this.noteTimer);
+    this.noteTimer = setTimeout(() => this.setState({ note: '' }), 7000);
+  }
+  clearNote = () => this.setState({ note: '' });
+  exportExcel = () => {
+    const rows = this.state.tickets;
+    if (!rows.length) return this.note('There are no tickets to export yet.');
+
+    const stamp = ms => ms ? new Date(ms).toLocaleString([], { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+    const payload = {
+      tickets: rows.map(t => ({
+        id: t.id, title: t.title, reporter: t.reporter || '', cat: t.cat || '',
+        priority: this.priMeta(t.pri).label, status: this.statusMeta(t.status).label,
+        created: stamp(t.createdAt), updated: stamp(t.updatedAt), resolved: stamp(t.resolvedAt),
+        entries: (t.log || []).length, desc: t.desc || ''
+      })),
+      log: rows.reduce((acc, t) => acc.concat((t.log || []).map(e => ({
+        id: t.id, title: t.title, when: stamp(e.at), text: e.text
+      }))), [])
+    };
+
+    const api = window.dailyDashboard && window.dailyDashboard.exportTickets;
+    if (!api) return this.note('Excel export needs the desktop app — open this page inside Daily Dashboard.');
+
+    this.note('Building the workbook…');
+    api(payload).then(res => {
+      if (res && res.ok) this.note('Saved ' + res.tickets + ' tickets and ' + res.entries + ' log entries to ' + res.file);
+      else if (res && res.cancelled) this.note('Export cancelled.');
+      else this.note('Export failed: ' + ((res && res.error) || 'unknown error'));
+    }).catch(err => this.note('Export failed: ' + (err && err.message ? err.message : String(err))));
+  };
+
+  // ---------- view ----------
+  clockParts() {
+    const d = new Date();
+    const h24 = d.getHours();
+    const use12 = !/^\d{2}:/.test(new Date(2020, 0, 1, 13, 5).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
+    const h = use12 ? (h24 % 12 || 12) : h24;
+    return {
+      hm: (use12 ? String(h) : String(h).padStart(2, '0')) + ':' + String(d.getMinutes()).padStart(2, '0'),
+      sec: String(d.getSeconds()).padStart(2, '0'),
+      meridiem: use12 ? (h24 < 12 ? 'AM' : 'PM') : ''
+    };
+  }
+  tfmt(ms) { return new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+
+  statusChipStyle(v) {
+    const base = 'flex:none;padding:3px 9px;font-size:10.5px;font-weight:700;letter-spacing:0.04em;border-radius:999px;white-space:nowrap;';
+    if (v === 'open') return base + 'color:var(--warn-ink);background:var(--warn-bg)';
+    if (v === 'prog') return base + 'color:var(--accent-ink);background:var(--accent-soft)';
+    if (v === 'wait') return base + 'color:var(--gold-ink);background:var(--gold-bg)';
+    return base + 'color:var(--ink-3);background:var(--chip)';
+  }
+  priChipStyle(v) {
+    const base = 'flex:none;display:flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;font-size:11px;font-weight:700;border-radius:6px;';
+    if (v === 'crit') return base + 'color:var(--on-accent);background:var(--warn)';
+    if (v === 'high') return base + 'color:var(--warn-ink);background:var(--warn-bg);border:1px solid var(--warn-bd)';
+    if (v === 'low') return base + 'color:var(--ink-4);background:transparent;border:1px solid var(--border)';
+    return base + 'color:var(--ink-4);background:transparent;border:1px dashed var(--border)';
+  }
+
+  ticketVm(t, selected) {
+    const sm = this.statusMeta(t.status);
+    const pm = this.priMeta(t.pri);
+    const sameDay = t.created === this.ymd(new Date());
+    return {
+      id: t.id, titleText: t.title,
+      title: t.title + (t.reporter ? ' — ' + t.reporter : ''),
+      meta: [t.reporter, t.cat].filter(Boolean).join(' · ') || '—',
+      priLabel: pm.short, priStyle: this.priChipStyle(t.pri),
+      statusLabel: sm.chip, statusStyle: this.statusChipStyle(t.status),
+      age: sameDay ? this.tfmt(t.createdAt) : this.parseYmd(t.created).toLocaleDateString([], { day: 'numeric', month: 'short' }),
+      select: () => this.selectTicket(t.id),
+      rowStyle: 'display:grid;grid-template-columns:88px minmax(0,1fr) auto;align-items:center;gap:11px;padding:9px 12px;border-radius:9px;cursor:pointer;background:' +
+        (selected ? 'var(--accent-wash)' : 'var(--surface-alt)') +
+        ';border:1px solid ' + (selected ? 'var(--accent-soft-bd)' : 'var(--border-soft)') +
+        ';border-left:3px solid ' + (t.pri === 'crit' ? 'var(--warn)' : selected ? 'var(--accent)' : 'var(--border)')
+    };
+  }
+
+  renderVals() {
+    const s = this.state;
+    const now = new Date();
+    const today = this.ymd(now);
+    const clock = this.clockParts();
+    const visible = this.visibleTickets();
+
+    // Newest day first; within a day, worst priority first, then newest.
+    const byDay = {};
+    visible.forEach(t => { (byDay[t.created] = byDay[t.created] || []).push(t); });
+    const groups = Object.keys(byDay).sort().reverse().map(day => {
+      const list = byDay[day].slice().sort((a, b) =>
+        this.priRank(a.pri) - this.priRank(b.pri) || (b.createdAt || 0) - (a.createdAt || 0));
+      const d = this.parseYmd(day);
+      const label = day === today
+        ? 'TODAY · ' + d.toLocaleDateString([], { day: 'numeric', month: 'short' }).toUpperCase()
+        : d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase();
+      return {
+        label, countLabel: list.length + (list.length === 1 ? ' ticket' : ' tickets'),
+        tickets: list.map(t => this.ticketVm(t, t.id === s.selectedId))
+      };
+    });
+
+    const sel = s.tickets.find(t => t.id === s.selectedId) || null;
+    const win = this.dateWindow();
+    const segBase = 'padding:5px 10px;font-size:12px;font-weight:600;border-radius:6px;border:none;cursor:pointer;';
+    const itemBase = 'display:flex;align-items:center;justify-content:space-between;width:100%;padding:7px 9px;font-size:12.5px;border:none;border-radius:7px;text-align:left;cursor:pointer;';
+    const DATES = [['today', 'Today'], ['yesterday', 'Yesterday'], ['7d', 'Last 7 days'], ['30d', 'Last 30 days'], ['month', 'This month'], ['all', 'All time'], ['custom', 'Custom range']];
+    const next = this.nextIdFor(now);
+
+    return {
+      clockHM: clock.hm, clockSec: clock.sec, clockMeridiem: clock.meridiem,
+      dateLabel: now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }),
+
+      openCount: s.tickets.filter(t => t.status === 'open').length,
+      progCount: s.tickets.filter(t => t.status === 'prog').length,
+      waitCount: s.tickets.filter(t => t.status === 'wait').length,
+      resolvedTodayCount: s.tickets.filter(t => t.resolvedAt && this.ymd(new Date(t.resolvedAt)) === today).length,
+
+      newBtnStyle: 'display:flex;align-items:center;gap:7px;padding:7px 14px;font-size:13px;font-weight:600;color:var(--on-accent);background:var(--accent);border:none;border-radius:8px;cursor:pointer',
+      startNew: this.startNew, cancelNew: this.cancelNew, createTicket: this.createTicket,
+      composing: s.composing, createLabel: 'Create ticket ' + next.id,
+      nextId: next.id,
+      nextIdNote: 'Generated automatically from today’s date — ticket ' + next.n + ' of ' + this.idStamp(now).slice(0, 2) + '/' + this.idStamp(now).slice(2, 4) + '/' + this.idStamp(now).slice(4) + '. The counter resets to 01 each morning.',
+      formError: s.formError, hasFormError: !!s.formError,
+      draftTitle: s.draftTitle, draftReporter: s.draftReporter, draftCat: s.draftCat,
+      draftPri: s.draftPri, draftStatus: s.draftStatus, draftFirstLog: s.draftFirstLog, draftDesc: s.draftDesc,
+      onDraftTitle: this.onDraftTitle, onDraftReporter: this.onDraftReporter, onDraftCat: this.onDraftCat,
+      onDraftPri: this.onDraftPri, onDraftStatus: this.onDraftStatus, onDraftFirstLog: this.onDraftFirstLog,
+      onDraftDesc: this.onDraftDesc, onDraftKey: this.onDraftKey, setTitleRef: this.setTitleRef,
+      catOptions: this.categories().map(v => ({ v })),
+      priOptions: this.priorities().map(p => ({ v: p.v, label: p.label })),
+      statusOptions: this.statuses().slice(0, 4).map(st => ({ v: st.v, label: st.label })),
+
+      statusChoices: [['all', 'All'], ['open', 'Open'], ['prog', 'In progress'], ['wait', 'Waiting'], ['done', 'Resolved']]
+        .map(([v, label]) => ({
+          label, title: label + ' tickets', pick: () => this.setStatusFilter(v),
+          style: segBase + (s.statusFilter === v ? 'color:var(--on-ink);background:var(--ink)' : 'color:var(--ink-2);background:transparent')
+        })),
+      dateLabelShort: 'Dates: ' + win.label + ' ',
+      dateBtnStyle: 'display:flex;align-items:center;gap:7px;padding:6px 11px;font-size:12px;font-weight:600;border-radius:999px;cursor:pointer;' +
+        (s.dateFilter !== '7d'
+          ? 'color:var(--ink);background:var(--surface-mute);border:1px solid var(--ink-3)'
+          : 'color:var(--ink-2);background:var(--surface);border:1px solid var(--border)'),
+      dateMenuOpen: s.dateMenuOpen, toggleDateMenu: this.toggleDateMenu,
+      dateChoices: DATES.map(([v, label]) => ({
+        label, pick: () => this.setDateFilter(v),
+        style: itemBase + (s.dateFilter === v ? 'font-weight:700;color:var(--ink);background:var(--chip)' : 'font-weight:500;color:var(--ink-2);background:transparent'),
+        tickStyle: s.dateFilter === v ? 'color:var(--accent);font-weight:700' : 'display:none',
+        tick: s.dateFilter === v ? '✓' : ''
+      })),
+      dateFrom: s.dateFrom, dateTo: s.dateTo, onDateFrom: this.onDateFrom, onDateTo: this.onDateTo,
+      query: s.query, onQuery: this.onQuery,
+      countLabel: visible.length === s.tickets.length
+        ? s.tickets.length + (s.tickets.length === 1 ? ' ticket' : ' tickets')
+        : 'Showing ' + visible.length + ' of ' + s.tickets.length,
+      filtersActive: this.filtersActive(), clearFilters: this.clearFilters,
+      exportExcel: this.exportExcel,
+
+      groups, noTickets: visible.length === 0,
+      emptyTitle: s.tickets.length ? 'No tickets match these filters.' : 'No tickets logged yet.',
+      emptyHint: s.tickets.length
+        ? 'Press CLEAR, or widen the date range.'
+        : 'Press ＋ New ticket (or N) to log the first one. Only you enter tickets here.',
+
+      hasSelection: !!sel, noSelection: !sel,
+      sel: sel ? {
+        id: sel.id, title: sel.title,
+        statusLabel: this.statusMeta(sel.status).chip, statusStyle: this.statusChipStyle(sel.status),
+        reporter: sel.reporter || '—', cat: sel.cat || '—', priText: this.priMeta(sel.pri).label,
+        loggedAt: new Date(sel.createdAt).toLocaleString([], { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · by IT',
+        desc: sel.desc || '', hasDesc: !!sel.desc,
+        logCountLabel: (sel.log || []).length + ((sel.log || []).length === 1 ? ' entry' : ' entries'),
+        log: (sel.log || []).map((e, i) => ({
+          when: this.tfmt(e.at) + ' · ' + this.parseYmd(this.ymd(new Date(e.at))).toLocaleDateString([], { day: 'numeric', month: 'short' }),
+          text: e.text,
+          remove: () => this.removeLog(sel.id, e.id),
+          dotStyle: 'position:absolute;left:-9px;top:12px;width:7px;height:7px;border-radius:999px;background:' +
+            (i === (sel.log || []).length - 1 ? 'var(--accent)' : 'var(--border-strong)')
+        })),
+        // Worded as actions, and deliberately distinct from the toolbar's
+        // status filter, which uses the plain status names.
+        statusActions: this.statuses().filter(st => st.v !== sel.status).map(st => ({
+          label: { open: 'Reopen', prog: 'Mark in progress', wait: 'Waiting on user', done: 'Resolve ticket', closed: 'Close ticket' }[st.v] || st.label,
+          pick: () => this.setStatus(sel.id, st.v),
+          style: 'padding:7px 12px;font-size:12px;font-weight:600;border-radius:8px;cursor:pointer;' +
+            (st.v === 'done'
+              ? 'color:var(--on-accent);background:var(--accent);border:1px solid var(--accent)'
+              : 'color:var(--ink-2);background:var(--surface);border:1px solid var(--border)')
+        })),
+        remove: () => this.removeTicket(sel.id),
+        startEditTitle: () => this.startEditTitle(sel.id, sel.title)
+      } : {},
+      logDraft: s.logDraft, onLogDraft: this.onLogDraft, onLogKey: this.onLogKey,
+      addLog: this.addLog, setLogRef: this.setLogRef,
+
+      note: s.note, hasNote: !!s.note, clearNote: this.clearNote
+    };
+  }
+}
+</script>
+</body>
+</html>
