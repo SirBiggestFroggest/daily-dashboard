@@ -1,0 +1,14 @@
+---
+layout: layouts/base.njk
+---
+{%- from "partials/stickers.njk" import heart -%}
+<article class="page">
+  <header class="page__head">
+    <h1 class="h-lg">{{ title }}</h1>
+    {%- if summary %}<p class="lead">{{ summary }}</p>{% endif %}
+    {{ heart("top:-8px;right:0;transform:rotate(8deg)") }}
+  </header>
+  <div class="prose page__body">
+    {{ content | safe }}
+  </div>
+</article>

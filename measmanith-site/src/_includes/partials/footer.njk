@@ -1,0 +1,14 @@
+<footer class="mm-footer">
+  <div class="container">
+    <div>
+      <div class="mm-wordmark mm-footer__mark">measmanith<b>.</b></div>
+      <p>made by hand (with some ai help), shared for free. © {{ year }}</p>
+    </div>
+    <nav aria-label="footer">
+      <a href="/#shelf">projects</a>
+      <a href="/disclaimer/">ai disclaimer</a>
+      {%- if site.github %}<a href="{{ site.github }}" rel="noopener">github</a>{% endif %}
+      {%- if site.email %}<a href="mailto:{{ site.email }}">email</a>{% endif %}
+    </nav>
+  </div>
+</footer>

@@ -1,0 +1,15 @@
+{%- set p = item.data -%}
+<li data-kind="{{ p.kind }}" data-text="{{ [p.title, p.summary, p.kind, p.platform, p.status, (p.downloads | fileTypes | join(' ')), (p.tags or []) | join(' ')] | join(' ') | lower }}">
+  <a class="mm-card" href="{{ item.url }}">
+    <div class="mm-card__img">
+      {%- if p.cover %}<img src="{{ p.cover }}" alt="" loading="lazy">{% else %}<span class="placeholder" aria-hidden="true">{{ p.title }}</span>{% endif -%}
+    </div>
+    <h3 class="mm-card__title">{{ p.title }}</h3>
+    <p class="mm-card__desc">{{ p.summary }}</p>
+    <div class="tags">
+      {%- for t in p.downloads | fileTypes %}<span class="mm-tag">{{ t }}</span>{% endfor -%}
+      {%- if p.status %}<span class="mm-tag {{ 'mm-tag--sprout' if p.status == 'live' else 'mm-tag--tint' }}">{{ p.status }}</span>{% endif -%}
+    </div>
+    <span class="mm-card__meta">{{ p | metaLine }}</span>
+  </a>
+</li>

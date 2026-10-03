@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{%- set pageTitle = (title + " · " + site.title) if title else (site.title + ": " + home.headline) %}
+{%- set pageDesc = summary or description or site.description %}
+<title>{{ pageTitle }}</title>
+<meta name="description" content="{{ pageDesc }}">
+<link rel="canonical" href="{{ page.url | absoluteUrl(site.url) }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ site.title }}">
+<meta property="og:title" content="{{ pageTitle }}">
+<meta property="og:description" content="{{ pageDesc }}">
+<meta property="og:url" content="{{ page.url | absoluteUrl(site.url) }}">
+{%- if cover %}
+<meta property="og:image" content="{{ cover | absoluteUrl(site.url) }}">
+<meta name="twitter:card" content="summary_large_image">
+{%- endif %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/components.css">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+</head>
+<body class="mm-root">
+<a class="skip" href="#main">skip to content</a>
+{% include "partials/header.njk" %}
+<main id="main" class="container">
+{{ content | safe }}
+</main>
+{% include "partials/footer.njk" %}
+<script src="/js/site.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+<header class="site-header">
+  <div class="container">
+    <a class="mm-wordmark" href="/">measmanith<b>.</b></a>
+    <nav class="site-nav" aria-label="main">
+      <a href="/#shelf"{% if page.url and page.url.startsWith("/projects/") %} aria-current="page"{% endif %}>projects</a>
+      <a href="/#about">about</a>
+      <a href="/disclaimer/"{% if page.url == "/disclaimer/" %} aria-current="page"{% endif %}>ai disclaimer</a>
+    </nav>
+    <a class="mm-btn site-header__cta" href="/#shelf">browse projects</a>
+  </div>
+</header>

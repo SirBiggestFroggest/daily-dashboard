@@ -1,0 +1,138 @@
+---
+layout: layouts/base.njk
+---
+{%- from "partials/stickers.njk" import heart, spark -%}
+{%- set files = downloads or [] -%}
+{%- set primary = files | primaryDownload -%}
+
+<a class="back" href="/#shelf">← back to the shelf</a>
+
+<article>
+<section class="project-hero">
+  <div>
+    <h1 class="h-lg">{{ title }}</h1>
+    <p class="lead">{{ summary }}</p>
+    <div class="tags project-hero__tags">
+      {%- for t in files | fileTypes %}<span class="mm-tag">{{ t }}</span>{% endfor -%}
+      {%- if status %}<span class="mm-tag {{ 'mm-tag--sprout' if status == 'live' else 'mm-tag--tint' }}">{{ status }}</span>{% endif -%}
+      {%- if kind %}<span class="mm-tag mm-tag--tint">{{ kind }}</span>{% endif -%}
+    </div>
+
+    {%- if primary %}
+    {%- set isWeb = primary.type == "web" or not primary.file %}
+    <div class="project-hero__cta">
+      <a class="mm-btn" href="{{ primary | downloadHref }}"{% if isWeb %} target="_blank" rel="noopener"{% else %} download{% endif %}>
+        {{- ("open " + (primary.label or "the live site") + " ↗") if primary.type == "web" else ("download " + primary.type) -}}
+      </a>
+      {%- if primary.meta and primary.type != "web" %}<p class="mm-info">{{ primary.meta }}</p>{% endif %}
+    </div>
+    {%- elif files.length %}
+    <div class="project-hero__cta">
+      <span class="mm-btn" aria-disabled="true">coming soon</span>
+      <p class="mm-info">files are on their way</p>
+    </div>
+    {%- endif %}
+
+    <div class="mm-label project-hero__label">
+      <div class="mm-label__row"><span class="mm-label__k">project</span><span class="mm-label__v mm-label__v--big">{{ title }}</span></div>
+      {%- if platform %}<div class="mm-label__row"><span class="mm-label__k">type</span><span class="mm-label__v">{{ platform }}</span></div>{% endif %}
+      {%- if version %}<div class="mm-label__row"><span class="mm-label__k">version</span><span class="mm-label__v">{{ version }}</span></div>{% endif %}
+      {%- if updated %}<div class="mm-label__row"><span class="mm-label__k">updated</span><span class="mm-label__v"><time datetime="{{ updated | isoDate }}">{{ updated | shortDate }}</time></span></div>{% endif %}
+      {%- if ai_used !== false %}<div class="mm-label__row"><span class="mm-label__k">ai help</span><span class="mm-label__v"><a href="/disclaimer/">yes, see why</a></span></div>{% endif %}
+    </div>
+  </div>
+
+  <div class="project-hero__art">
+    {%- if caption %}<span class="mm-caption project-hero__caption">{{ caption }}</span>{% endif %}
+    <div class="project-hero__shot">
+      {%- if cover %}<img src="{{ cover }}" alt="Screenshot of {{ title }}">{% else %}<span class="placeholder" aria-hidden="true">{{ title }}</span>{% endif -%}
+    </div>
+    {{ spark("bottom:-28px;left:-20px;transform:rotate(-11deg)") }}
+  </div>
+</section>
+
+{%- if gallery and gallery.length %}
+<section class="section gallery" aria-labelledby="gallery-title">
+  <h2 id="gallery-title" class="h-md">screenshots</h2>
+  <ul class="gallery__grid">
+    {%- for shot in gallery %}
+    <li>
+      <button type="button" class="gallery__thumb" data-full="{{ shot.image }}" data-caption="{{ shot.caption }}" aria-label="View screenshot {{ loop.index }}{{ ': ' + shot.caption if shot.caption }}">
+        <img src="{{ shot.image }}" alt="" loading="lazy">
+      </button>
+      {%- if shot.caption %}<p class="gallery__caption">{{ shot.caption }}</p>{% endif %}
+    </li>
+    {%- endfor %}
+  </ul>
+  <dialog class="lightbox" id="lightbox" aria-label="screenshot viewer">
+    <figure>
+      <img id="lightbox-img" src="" alt="">
+      <figcaption id="lightbox-cap"></figcaption>
+    </figure>
+    <div class="lightbox__bar">
+      <button type="button" class="mm-btn mm-btn--sm" data-step="-1">← previous</button>
+      <span class="lightbox__count" id="lightbox-count"></span>
+      <button type="button" class="mm-btn mm-btn--sm" data-step="1">next →</button>
+      <button type="button" class="mm-btn mm-btn--sm lightbox__close" data-close>close</button>
+    </div>
+  </dialog>
+</section>
+{%- endif %}
+
+<section class="project-body">
+  <div class="prose">
+    <h2 class="h-md">about it</h2>
+    {{ content | safe }}
+    {%- if features and features.length %}
+    <h2 class="h-md">what's inside</h2>
+    <ul>{% for f in features %}<li>{{ f }}</li>{% endfor %}</ul>
+    {%- endif %}
+  </div>
+
+  <aside class="panel" aria-labelledby="files-title">
+    <h2 id="files-title" class="h-md">files &amp; links</h2>
+    {%- if files.length %}
+    <div class="downloads">
+      {%- for d in files %}
+      {%- set href = d | downloadHref %}
+      <div class="mm-dl">
+        <span class="mm-tag">{{ d.type }}</span>
+        <div class="mm-dl__body">
+          <span class="mm-dl__name">{{ d.label }}</span>
+          {%- if d.meta %}<span class="mm-dl__meta">{{ d.meta }}</span>{% endif %}
+        </div>
+        {%- if not href %}
+        <span class="mm-btn mm-btn--sm" aria-disabled="true">coming soon</span>
+        {%- elif d.type == "web" or not d.file %}
+        <a class="mm-btn mm-btn--sm" href="{{ href }}" target="_blank" rel="noopener">{{ "open ↗" if d.type == "web" else "download ↗" }}</a>
+        {%- else %}
+        <a class="mm-btn mm-btn--sm" href="{{ href }}" download>download</a>
+        {%- endif %}
+      </div>
+      {%- endfor %}
+    </div>
+    <p class="panel__note">Downloads are shared as-is. Read the <a href="/disclaimer/">ai disclaimer</a> before you install anything.</p>
+    {%- else %}
+    <p>nothing to download yet.</p>
+    {%- endif %}
+  </aside>
+</section>
+
+{%- if changelog and changelog.length %}
+<section class="section" aria-labelledby="changelog-title">
+  <h2 id="changelog-title" class="h-md">what's new</h2>
+  <ol class="changelog">
+    {%- for c in changelog %}
+    <li class="changelog__item">
+      <div class="changelog__head">
+        <span class="changelog__version">{{ c.version }}</span>
+        {%- if c.date %}<time class="changelog__date" datetime="{{ c.date | isoDate }}">{{ c.date | shortDate }}</time>{% endif %}
+        {%- if loop.first %}<span class="mm-tag mm-tag--sprout">latest</span>{% endif %}
+      </div>
+      <div class="prose changelog__notes">{{ c.notes | markdown | safe }}</div>
+    </li>
+    {%- endfor %}
+  </ol>
+</section>
+{%- endif %}
+</article>

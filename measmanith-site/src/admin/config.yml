@@ -1,0 +1,142 @@
+# Decap CMS settings for measmanith.com — the /admin page.
+# Docs: https://decapcms.org/docs/configuration-options/
+
+backend:
+  name: github
+  repo: SirBiggestFroggest/measmanith-site   # change if the repo has another name
+  branch: main
+  base_url: https://measmanith.com           # where /api/auth runs (Cloudflare Pages Functions)
+  auth_endpoint: api/auth
+  commit_messages:
+    create: "add {{collection}} “{{slug}}”"
+    update: "update {{collection}} “{{slug}}”"
+    delete: "remove {{collection}} “{{slug}}”"
+    uploadMedia: "upload “{{path}}”"
+    deleteMedia: "delete “{{path}}”"
+
+# Uncomment to try the editor on your own computer without logging in:
+#   npx decap-server   (in one terminal)   and   npm start   (in another)
+# local_backend: true
+
+site_url: https://measmanith.com
+display_url: https://measmanith.com
+logo_url: /img/favicon.svg
+
+media_folder: src/uploads
+public_folder: /uploads
+
+collections:
+  - name: projects
+    label: Projects
+    label_singular: Project
+    description: >
+      Every project on the shelf. Untick "hidden" to put one live.
+      Files over 25 MB (most installers) can't be uploaded here: attach them to a
+      GitHub Release and paste the link into "link instead of a file".
+    folder: src/projects
+    create: true
+    slug: "{{slug}}"
+    extension: md
+    format: frontmatter
+    summary: "{{title}}{{hidden | ternary(' (hidden)', '')}}"
+    sortable_fields: [title, updated]
+    view_filters:
+      - { label: Live on the site, field: hidden, pattern: false }
+      - { label: Hidden drafts, field: hidden, pattern: true }
+    fields:
+      - { label: Title (lowercase), name: title, widget: string, hint: "e.g. daily dashboard" }
+      - { label: One-line summary, name: summary, widget: string, hint: "Shown on the card. One sentence." }
+      - label: Kind
+        name: kind
+        widget: select
+        options: [apps, games, tools, websites, other]
+        hint: Used by the filter buttons on the shelf.
+      - { label: Platform, name: platform, widget: string, required: false, hint: "e.g. windows app, android app, website" }
+      - { label: Version, name: version, widget: string, required: false, hint: "e.g. 4.1.0" }
+      - label: Status
+        name: status
+        widget: select
+        required: false
+        options: [live, beta, "in progress", archived]
+      - label: Last updated
+        name: updated
+        widget: datetime
+        format: YYYY-MM-DD
+        date_format: YYYY-MM-DD
+        time_format: false
+        picker_utc: true
+      - { label: Hidden (draft), name: hidden, widget: boolean, default: true, hint: "Hidden projects aren't on the site at all." }
+      - { label: Featured (show in the big hero spot), name: featured, widget: boolean, default: false }
+      - { label: Made with AI help, name: ai_used, widget: boolean, default: true, hint: "Adds an 'ai help: yes' line linking to the disclaimer." }
+      - { label: Cover image, name: cover, widget: image, required: false, hint: "16:10 screenshot looks best." }
+      - { label: Margin note, name: caption, widget: string, required: false, hint: "Short orange handwritten aside, e.g. still in beta!" }
+      - { label: Search keywords, name: tags, widget: list, required: false, hint: "Extra words people might search for." }
+      - { label: About it, name: body, widget: markdown }
+      - { label: "What's inside (features)", name: features, widget: list, required: false }
+      - label: Screenshots
+        name: gallery
+        widget: list
+        required: false
+        summary: "{{fields.caption}}"
+        fields:
+          - { label: Image, name: image, widget: image }
+          - { label: Caption, name: caption, widget: string, required: false }
+      - label: Files & links
+        name: downloads
+        widget: list
+        required: false
+        summary: "{{fields.type}} · {{fields.label}}"
+        hint: Leave both the file and the link empty to show "coming soon".
+        fields:
+          - { label: Name shown, name: label, widget: string, hint: "e.g. Daily Dashboard 4.1.0 Setup.exe" }
+          - label: Type
+            name: type
+            widget: select
+            options: [exe, msi, apk, zip, pdf, dmg, web, other]
+            hint: '"web" opens a site in a new tab.'
+          - { label: Details, name: meta, widget: string, required: false, hint: "e.g. 207 MB · windows 10/11" }
+          - { label: Upload a file (max 25 MB), name: file, widget: file, required: false }
+          - { label: Link instead of a file, name: url, widget: string, required: false, hint: "GitHub Release download, Google Drive, the live site…" }
+      - label: Changelog (newest first)
+        name: changelog
+        widget: list
+        required: false
+        summary: "{{fields.version}}"
+        fields:
+          - { label: Version, name: version, widget: string }
+          - { label: Date, name: date, widget: datetime, required: false, format: YYYY-MM-DD, date_format: YYYY-MM-DD, time_format: false, picker_utc: true }
+          - { label: "What's new", name: notes, widget: markdown, buttons: [bold, italic, link, bulleted-list, code], editor_components: [] }
+
+  - name: pages
+    label: Pages
+    files:
+      - name: home
+        label: Home page text
+        file: src/_data/home.json
+        format: json
+        fields:
+          - { label: Big headline (lowercase), name: headline, widget: string }
+          - { label: Intro line, name: lead, widget: text }
+          - { label: Margin note by the picture, name: caption, widget: string, required: false }
+          - { label: Shelf title, name: shelf_title, widget: string }
+          - { label: About title, name: about_title, widget: string }
+          - { label: About text, name: about, widget: markdown }
+      - name: disclaimer
+        label: AI disclaimer
+        file: src/disclaimer.md
+        fields:
+          - { label: Layout, name: layout, widget: hidden, default: layouts/page.njk }
+          - { label: Address, name: permalink, widget: hidden, default: /disclaimer/ }
+          - { label: Title, name: title, widget: string }
+          - { label: Intro line, name: summary, widget: string }
+          - { label: Text, name: body, widget: markdown }
+      - name: site
+        label: Site settings
+        file: src/_data/site.json
+        format: json
+        fields:
+          - { label: Site name, name: title, widget: string }
+          - { label: Address, name: url, widget: string }
+          - { label: Description (for Google), name: description, widget: string }
+          - { label: GitHub profile link, name: github, widget: string, required: false }
+          - { label: Contact email (shown in the footer), name: email, widget: string, required: false }

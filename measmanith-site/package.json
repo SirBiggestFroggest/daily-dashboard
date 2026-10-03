@@ -1,0 +1,19 @@
+{
+  "name": "measmanith-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "measmanith.com: a shelf of projects to view, download and use",
+  "type": "module",
+  "scripts": {
+    "start": "eleventy --serve",
+    "build": "eleventy",
+    "drafts": "SHOW_DRAFTS=1 eleventy --serve"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@11ty/eleventy": "^3.1.2",
+    "markdown-it": "^14.1.0"
+  }
+}
