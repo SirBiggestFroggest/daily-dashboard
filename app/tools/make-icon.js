@@ -245,6 +245,44 @@ function encodeIco(images) {
   return Buffer.concat([header, ...entries, ...blobs]);
 }
 
+// ----------------------------------------------------------- ICNS container
+
+/**
+ * An .icns file is a far simpler container than .ico: a magic word, the total
+ * byte length, then a flat run of chunks of `OSType + length + data`. Every
+ * type below takes a plain PNG, so the PNG encoder above is all that is needed
+ * and no macOS tooling is involved.
+ *
+ * The types are the retina-era set: each one declares the pixel size macOS
+ * should use it at, and omitting the legacy RLE formats is fine on 10.7+.
+ */
+const ICNS_TYPES = [
+  ['ic11', 32],   // 16pt @2x
+  ['ic12', 64],   // 32pt @2x
+  ['ic07', 128],  // 128pt @1x
+  ['ic13', 256],  // 128pt @2x
+  ['ic08', 256],  // 256pt @1x
+  ['ic14', 512],  // 256pt @2x
+  ['ic09', 512],  // 512pt @1x
+  ['ic10', 1024]  // 512pt @2x
+];
+
+function encodeIcns(pngBySize) {
+  const chunks = ICNS_TYPES.map(([type, size]) => {
+    const data = pngBySize.get(size);
+    const header = Buffer.alloc(8);
+    header.write(type, 0, 4, 'ascii');
+    header.writeUInt32BE(data.length + 8, 4); // length counts its own header
+    return Buffer.concat([header, data]);
+  });
+
+  const body = Buffer.concat(chunks);
+  const header = Buffer.alloc(8);
+  header.write('icns', 0, 4, 'ascii');
+  header.writeUInt32BE(body.length + 8, 4);
+  return Buffer.concat([header, body]);
+}
+
 // -------------------------------------------------------------------- main
 
 function main() {
@@ -265,8 +303,15 @@ function main() {
   fs.writeFileSync(path.join(SRC_DIR, 'icon.ico'), ico);
   console.log('  icon     src/icon.ico   (window icon)');
 
-  const preview = renderIcon(512);
-  fs.writeFileSync(path.join(BUILD_DIR, 'icon.png'), encodePng(preview, 512));
+  // macOS wants its own container. The sizes it asks for are larger than the
+  // .ico set, so they are rendered here rather than reused.
+  const icnsSizes = [...new Set(ICNS_TYPES.map(([, size]) => size))].sort((a, b) => a - b);
+  const pngBySize = new Map(icnsSizes.map((size) => [size, encodePng(renderIcon(size), size)]));
+  const icns = encodeIcns(pngBySize);
+  fs.writeFileSync(path.join(BUILD_DIR, 'icon.icns'), icns);
+  console.log(`  icon     build/icon.icns (${icnsSizes.join(', ')} px, ${(icns.length / 1024).toFixed(0)} KB)`);
+
+  fs.writeFileSync(path.join(BUILD_DIR, 'icon.png'), pngBySize.get(512));
   console.log('  icon     build/icon.png  (512 px preview)');
 }
 

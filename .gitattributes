@@ -1,0 +1,19 @@
+# Normalise line endings in the repository to LF, and let Git convert on
+# checkout for whoever clones it.
+* text=auto
+
+# Shell scripts must keep LF even when checked out on Windows. A CRLF shebang
+# makes the kernel look for an interpreter called "bash\r", which fails with a
+# confusing "no such file or directory" on macOS and Linux — and
+# app/tools/build-mac.sh exists specifically to be run on a Mac.
+*.sh text eol=lf
+
+# Binary assets Git should never try to normalise.
+*.png binary
+*.ico binary
+*.icns binary
+*.exe binary
+*.dmg binary
+*.asar binary
+*.woff binary
+*.woff2 binary

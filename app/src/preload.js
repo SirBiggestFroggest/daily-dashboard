@@ -7,7 +7,19 @@ const { contextBridge, ipcRenderer } = require('electron');
  * This is the only bridge they get: read their own saved state, hand it to the
  * main process for backup, and open the folder those backups live in.
  */
-const STORAGE_KEYS = ['dailyDashboard.v2', 'dailyDashboard.personal.v1', 'dailyDashboard.it.v1'];
+const FEATURES = require('./features.json');
+
+// Every store this app has ever written, listed unconditionally and on purpose.
+// An edition built without a feature still backs that feature's data up: all
+// editions share one user-data folder, so a narrower build that snapshotted
+// only its own keys would quietly replace a backup written by a wider one and
+// drop the rest. Backing up a key that this edition cannot display costs one
+// absent localStorage read; losing it costs the user their data.
+const STORAGE_KEYS = [
+  'dailyDashboard.v2',
+  'dailyDashboard.personal.v1',
+  'dailyDashboard.it.v1'
+];
 
 function snapshot() {
   const out = {};
@@ -44,9 +56,11 @@ contextBridge.exposeInMainWorld('dailyDashboard', {
   backupNow: () => ipcRenderer.invoke('dd:backup', snapshot()),
   openBackupsFolder: () => ipcRenderer.invoke('dd:open-backups'),
   paths: () => ipcRenderer.invoke('dd:paths'),
-  exportTickets: (payload) => ipcRenderer.invoke('dd:export-tickets', payload),
+  exportTickets: !FEATURES.it ? undefined : (payload) => ipcRenderer.invoke('dd:export-tickets', payload),
 
-  sync: {
+  // Present only in builds compiled with Google sync. The pages check for it
+  // before rendering the sync pill, so its absence is the whole switch.
+  sync: !FEATURES.sync ? undefined : {
     status: () => ipcRenderer.invoke('dd:sync-get-status'),
     onStatus: (fn) => {
       if (typeof fn === 'function') statusListeners.add(fn);

@@ -20,7 +20,12 @@ const SOURCE_DIR = path.join(APP_DIR, '..');
 const RENDERER_DIR = path.join(APP_DIR, 'src', 'renderer');
 const VENDOR_DIR = path.join(APP_DIR, 'src', 'vendor');
 
-const PAGES = ['Daily Dashboard v3.dc.html', 'Personal v2.dc.html', 'IT v1.dc.html'];
+const FEATURES = require(path.join(APP_DIR, 'src', 'features.json'));
+
+const ALL_PAGES = ['Daily Dashboard v3.dc.html', 'Personal v2.dc.html', 'IT v1.dc.html'];
+// A feature compiled out of the build has its page left out of the renderer
+// entirely, so there is nothing to navigate to and nothing to strip later.
+const PAGES = ALL_PAGES.filter((p) => FEATURES.it || p !== 'IT v1.dc.html');
 const RUNTIME = 'support.js';
 
 const SUPPORT_TAG = '<script src="./support.js"></script>';
@@ -50,7 +55,7 @@ const HEAD_INJECT =
   // Deferred so it runs after the page exists but never blocks first paint.
   // It appends its own element to <body>, outside <x-dc>, so React is unaware
   // of it and the dc runtime cannot clobber it on re-render.
-  '<script src="./sync-overlay.js" defer></script>\n';
+  (FEATURES.sync ? '<script src="./sync-overlay.js" defer></script>\n' : '');
 
 function fail(message) {
   console.error('\nbuild-renderer: ' + message);
@@ -89,6 +94,14 @@ function patchPage(html, name) {
   out = out.replace(EXISTING_CSP_RE, '');
   out = out.replace(SUPPORT_TAG, () => HEAD_INJECT + SUPPORT_TAG);
 
+  // A page compiled out of this build must not be linked from the pages that
+  // remain, or the header button would navigate to a file that is not there.
+  if (!FEATURES.it) {
+    const before = out;
+    out = out.replace(/[ \t]*<a\b[^>]*href="\.\/IT v1\.dc\.html"[\s\S]*?<\/a>[ \t]*\r?\n?/g, '');
+    if (out !== before) console.log(`  stripped   IT link from ${name}`);
+  }
+
   if (/https?:\/\//.test(out.replace(/<!--[\s\S]*?-->/g, ''))) {
     console.warn(`  note     ${name} still mentions an http(s) URL; the CSP will block it at runtime.`);
   }
@@ -100,16 +113,33 @@ function main() {
   checkVendor();
   fs.mkdirSync(RENDERER_DIR, { recursive: true });
 
+  // src/renderer/ is build output, and electron-builder packages whatever it
+  // finds there. A previous full-feature run leaves files behind, so anything
+  // this variant does not use is deleted rather than merely not rewritten —
+  // otherwise an "offline" build ships the sync overlay and a build with no IT
+  // ships the IT page.
+  const stale = ALL_PAGES.filter((page) => !PAGES.includes(page));
+  if (!FEATURES.sync) stale.push('sync-overlay.js');
+  stale.forEach((name) => {
+    const dead = path.join(RENDERER_DIR, name);
+    if (fs.existsSync(dead)) {
+      fs.rmSync(dead);
+      console.log(`  removed  ${name}  (not in this build)`);
+    }
+  });
+
   const runtimeSrc = path.join(SOURCE_DIR, RUNTIME);
   if (!fs.existsSync(runtimeSrc)) fail(`${RUNTIME} not found next to the page files (${SOURCE_DIR}).`);
   fs.copyFileSync(runtimeSrc, path.join(RENDERER_DIR, RUNTIME));
   console.log(`  copied   ${RUNTIME}`);
 
   // The sync pill is ours, not the user's, so it is copied in from src/.
-  const overlaySrc = path.join(APP_DIR, 'src', 'sync-overlay.js');
-  if (!fs.existsSync(overlaySrc)) fail('src/sync-overlay.js is missing.');
-  fs.copyFileSync(overlaySrc, path.join(RENDERER_DIR, 'sync-overlay.js'));
-  console.log('  copied   sync-overlay.js');
+  if (FEATURES.sync) {
+    const overlaySrc = path.join(APP_DIR, 'src', 'sync-overlay.js');
+    if (!fs.existsSync(overlaySrc)) fail('src/sync-overlay.js is missing.');
+    fs.copyFileSync(overlaySrc, path.join(RENDERER_DIR, 'sync-overlay.js'));
+    console.log('  copied   sync-overlay.js');
+  }
 
   PAGES.forEach((page) => {
     const src = path.join(SOURCE_DIR, page);
