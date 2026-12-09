@@ -1,8 +1,8 @@
 {
   "name": "daily-dashboard",
   "productName": "Daily Dashboard",
-  "version": "4.1.0",
-  "description": "Tasks with priorities, a month planner, an IT ticket log, pomodoro timer, brain dump and a personal check-in journal — on your machine, optionally synced across devices with your Google account.",
+  "version": "4.3.0",
+  "description": "Tasks with priorities, a month planner, pomodoro timer, brain dump and a personal check-in journal — on your machine, optionally synced across devices with your Google account. Built in editions: with or without Google sync, with or without the IT ticket log.",
   "author": {
     "name": "Eliot Spencer",
     "email": "eliotspencer18@gmail.com"
@@ -20,7 +20,10 @@
     "dist": "npm run prepare-renderer && electron-builder --win && node tools/make-release.js",
     "dist:installer": "npm run prepare-renderer && electron-builder --win nsis:x64 && node tools/make-release.js",
     "dist:portable": "npm run prepare-renderer && electron-builder --win portable:x64",
-    "pack": "npm run prepare-renderer && electron-builder --dir"
+    "pack": "npm run prepare-renderer && electron-builder --dir",
+    "dist:mac": "npm run prepare-renderer && electron-builder --mac",
+    "release:editions": "node tools/make-editions.js",
+    "dist:editions": "node tools/build-variant.js --sync --no-it --win && node tools/build-variant.js --no-sync --no-it --win && node tools/make-editions.js"
   },
   "devDependencies": {
     "electron": "44.4.2",
@@ -43,11 +46,16 @@
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64", "arm64"]
+          "arch": [
+            "x64",
+            "arm64"
+          ]
         },
         {
           "target": "portable",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "icon": "build/icon.ico",
@@ -65,6 +73,31 @@
     },
     "portable": {
       "artifactName": "${productName} ${version} portable.${ext}"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.icns",
+      "category": "public.app-category.productivity",
+      "identity": null,
+      "artifactName": "Daily Dashboard ${version} ${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "Daily Dashboard ${version}"
     }
   }
 }

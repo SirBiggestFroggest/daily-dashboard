@@ -5,16 +5,24 @@ const path = require('node:path');
 const fs = require('node:fs');
 
 const { backupDir, ensureBackupDir, writeBackup, registerBackupIpc } = require('./backup');
-const config = require('./config');
-const auth = require('./auth');
-const sync = require('./sync');
-const { registerTicketIpc } = require('./tickets-export');
+
+// Which features this build was compiled with. A feature turned off here also
+// has its modules left out of the package, so `no-sync` supplies the shapes
+// main.js expects rather than scattering guards across every call site.
+const FEATURES = require('./features.json');
+const absent = FEATURES.sync ? null : require('./no-sync');
+const config = FEATURES.sync ? require('./config') : absent.config;
+const auth = FEATURES.sync ? require('./auth') : absent.auth;
+const sync = FEATURES.sync ? require('./sync') : absent.sync;
+const { registerTicketIpc } = FEATURES.it
+  ? require('./tickets-export')
+  : { registerTicketIpc: () => {} };
 
 const RENDERER_DIR = path.join(__dirname, 'renderer');
 const PAGES = {
   dashboard: 'Daily Dashboard v3.dc.html',
   personal: 'Personal v2.dc.html',
-  it: 'IT v1.dc.html'
+  ...(FEATURES.it ? { it: 'IT v1.dc.html' } : {})
 };
 
 const userDataDir = app.getPath('userData');
@@ -491,7 +499,9 @@ function buildMenu() {
       submenu: [
         { label: 'Dashboard', accelerator: 'CmdOrCtrl+1', click: () => goTo('dashboard') },
         { label: 'Personal', accelerator: 'CmdOrCtrl+2', click: () => goTo('personal') },
-        { label: 'IT tickets', accelerator: 'CmdOrCtrl+3', click: () => goTo('it') },
+        ...(FEATURES.it
+          ? [{ label: 'IT tickets', accelerator: 'CmdOrCtrl+3', click: () => goTo('it') }]
+          : []),
         { type: 'separator' },
         { label: 'Back up my data now', accelerator: 'CmdOrCtrl+S', click: backupNowFromMenu },
         {
@@ -505,7 +515,7 @@ function buildMenu() {
         { role: 'quit', label: 'Quit Daily Dashboard' }
       ]
     },
-    buildAccountMenu(),
+    ...(FEATURES.sync ? [buildAccountMenu()] : []),
     {
       label: '&Edit',
       submenu: [
@@ -627,14 +637,15 @@ if (!app.requestSingleInstanceLock()) {
     app.setAppUserModelId('com.eliotspencer.dailydashboard');
     ensureBackupDir();
     registerBackupIpc();
-    registerSyncIpc();
+    if (FEATURES.sync) {
+      registerSyncIpc();
+      sync.onStatus((status) => {
+        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('dd:sync-status', status);
+        rebuildMenuSoon();
+      });
+      sync.refreshIdentity();
+    }
     registerTicketIpc(() => mainWindow);
-
-    sync.onStatus((status) => {
-      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('dd:sync-status', status);
-      rebuildMenuSoon();
-    });
-    sync.refreshIdentity();
 
     buildMenu();
     createWindow();

@@ -1,0 +1,75 @@
+name: Build editions
+
+# Builds all four editions. The mac pair is the reason this workflow exists:
+# electron-builder refuses mac targets on a Windows host, so those two
+# artifacts have to be produced on a macOS runner.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: win
+            edition: sync
+            flags: --sync --no-it
+          - os: windows-latest
+            platform: win
+            edition: offline
+            flags: --no-sync --no-it
+          - os: macos-latest
+            platform: mac
+            edition: sync
+            flags: --sync --no-it
+          - os: macos-latest
+            platform: mac
+            edition: offline
+            flags: --no-sync --no-it
+
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: app
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - run: npm ci
+
+      # npm 11 skips Electron's postinstall, which leaves the binary unpacked.
+      - name: Ensure the Electron binary is present
+        run: node node_modules/electron/install.js
+
+      - name: Generate icons
+        run: node tools/make-icon.js
+
+      - name: Unit tests
+        run: node tools/merge-test.js && node tools/xlsx-test.js
+
+      - name: Build ${{ matrix.edition }} for ${{ matrix.platform }}
+        # Unsigned on purpose: no certificates are stored in this repository.
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: node tools/build-variant.js ${{ matrix.flags }} --${{ matrix.platform }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daily-dashboard-${{ matrix.platform }}-${{ matrix.edition }}
+          if-no-files-found: error
+          retention-days: 30
+          path: |
+            app/dist/*.exe
+            app/dist/*.dmg
+            app/dist/*.zip
+            app/dist/*.blockmap
