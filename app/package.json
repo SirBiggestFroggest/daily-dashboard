@@ -1,7 +1,7 @@
 {
   "name": "daily-dashboard",
   "productName": "Daily Dashboard",
-  "version": "4.2.0",
+  "version": "4.3.0",
   "description": "Tasks with priorities, a month planner, pomodoro timer, brain dump and a personal check-in journal — on your machine, optionally synced across devices with your Google account. Built in editions: with or without Google sync, with or without the IT ticket log.",
   "author": {
     "name": "Eliot Spencer",

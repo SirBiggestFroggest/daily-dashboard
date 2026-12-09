@@ -176,11 +176,26 @@
               <span style="{{ sel.statusStyle }}">{{ sel.statusLabel }}</span>
               <button onClick="{{ sel.remove }}" title="Delete this ticket" style="display:flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;color:var(--ink-4);background:transparent;border:none;border-radius:6px;cursor:pointer;font-size:17px;line-height:1" style-hover="display:flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;color:var(--warn);background:var(--warn-wash);border:none;border-radius:6px;cursor:pointer;font-size:17px;line-height:1">×</button>
             </div>
-            <div onClick="{{ sel.startEditTitle }}" title="Click to edit" style="font-size:15px;font-weight:600;line-height:1.35;color:var(--ink);cursor:text">{{ sel.title }}</div>
-            <div style="display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:12.5px">
-              <span style="color:var(--ink-3);white-space:nowrap">Reported by</span><span style="color:var(--ink);font-weight:500">{{ sel.reporter }}</span>
-              <span style="color:var(--ink-3);white-space:nowrap">Category</span><span style="color:var(--ink);font-weight:500">{{ sel.cat }}</span>
-              <span style="color:var(--ink-3);white-space:nowrap">Priority</span><span style="color:var(--ink);font-weight:500">{{ sel.priText }}</span>
+            <input value="{{ sel.titleDraft }}" onChange="{{ sel.onTitle }}" onKeyDown="{{ sel.onTitleKey }}" onBlur="{{ sel.commitTitle }}" aria-label="Issue" title="Click to edit" style="{{ titleStyle }}" style-hover="{{ titleStyleHover }}" style-focus="{{ titleStyleFocus }}">
+            <!-- Reported by, category and priority are editable in place. Whoever
+                 logs a ticket often learns the real reporter, or the right
+                 category, only after starting work, and reopening the whole
+                 ticket to fix one word is friction. Every commit writes an
+                 activity-log entry, so the audit trail stays complete.
+                 "Logged" stays read-only: it is the record of when this
+                 happened, not a field anyone should be able to rewrite. -->
+            <div style="display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:12.5px;align-items:center">
+              <span style="color:var(--ink-3);white-space:nowrap">Reported by</span>
+              <input value="{{ sel.reporterDraft }}" onChange="{{ sel.onReporter }}" onKeyDown="{{ sel.onReporterKey }}" onBlur="{{ sel.commitReporter }}" placeholder="Name · department" aria-label="Reported by" title="Click to edit" style="{{ fieldStyle }}" style-hover="{{ fieldStyleHover }}" style-focus="{{ fieldStyleFocus }}">
+              <span style="color:var(--ink-3);white-space:nowrap">Category</span>
+              <select value="{{ sel.catRaw }}" onChange="{{ sel.onCat }}" aria-label="Category" title="Click to change" style="{{ fieldStyle }}" style-hover="{{ fieldStyleHover }}" style-focus="{{ fieldStyleFocus }}">
+                <option value="">—</option>
+                <sc-for list="{{ catOptions }}" as="c" hint-placeholder-count="6"><option value="{{ c.v }}">{{ c.v }}</option></sc-for>
+              </select>
+              <span style="color:var(--ink-3);white-space:nowrap">Priority</span>
+              <select value="{{ sel.priRaw }}" onChange="{{ sel.onPri }}" aria-label="Priority" title="Click to change" style="{{ fieldStyle }}" style-hover="{{ fieldStyleHover }}" style-focus="{{ fieldStyleFocus }}">
+                <sc-for list="{{ priOptions }}" as="p" hint-placeholder-count="4"><option value="{{ p.v }}">{{ p.label }}</option></sc-for>
+              </select>
               <span style="color:var(--ink-3);white-space:nowrap">Logged</span><span style="color:var(--ink);font-weight:500">{{ sel.loggedAt }}</span>
             </div>
             <sc-if value="{{ sel.hasDesc }}">
@@ -538,12 +553,57 @@ class Component extends DCLogic {
       selectedId: this.state.selectedId === id ? '' : this.state.selectedId
     }, () => this.note('Ticket ' + id + ' deleted. Its number will not be reused.'));
   }
-  startEditTitle(id, current) {
-    const next = window.prompt('Ticket ' + id + ' — issue', current);
-    if (next === null) return;
-    const text = next.trim();
-    if (!text || text === current) return;
-    this.patchTicket(id, { title: text }, 'Issue reworded');
+  // Edited in place for the same reason as the fields below, and because the
+  // window.prompt this used to call throws outright in Electron, so the old
+  // click-to-edit silently did nothing once the app was packaged.
+  onTitleDraft = e => this.setState({ titleDraft: e.target.value, titleDraftFor: this.state.selectedId });
+  onTitleKey = e => {
+    if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
+    else if (e.key === 'Escape') { e.preventDefault(); this.setState({ titleDraftFor: '' }); e.target.blur(); }
+  };
+  commitTitle = () => {
+    const id = this.state.selectedId;
+    if (!id || this.state.titleDraftFor !== id) return;
+    const t = this.state.tickets.find(x => x.id === id);
+    this.setState({ titleDraftFor: '' });
+    if (!t) return;
+    const next = (this.state.titleDraft || '').trim();
+    // An empty issue line would leave the ticket unidentifiable in the list,
+    // so a blank reverts rather than saves.
+    if (!next || next === t.title) return;
+    this.patchTicket(id, { title: next }, 'Issue reworded: ' + t.title + ' → ' + next);
+  };
+  // ---------- editing the detail fields ----------
+  // The reporter is free text, so it is committed on Enter or on blur rather
+  // than per keystroke — patching on every character would bury the ticket in
+  // one log entry per letter. The draft is keyed to the ticket it was typed
+  // against, so selecting another ticket can never show, or save, a draft
+  // belonging to the previous one.
+  onReporterDraft = e => this.setState({ reporterDraft: e.target.value, reporterDraftFor: this.state.selectedId });
+  onReporterKey = e => {
+    if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
+    else if (e.key === 'Escape') { e.preventDefault(); this.setState({ reporterDraftFor: '' }); e.target.blur(); }
+  };
+  commitReporter = () => {
+    const id = this.state.selectedId;
+    if (!id || this.state.reporterDraftFor !== id) return;
+    const t = this.state.tickets.find(x => x.id === id);
+    this.setState({ reporterDraftFor: '' });
+    if (!t) return;
+    const next = (this.state.reporterDraft || '').trim();
+    const prev = t.reporter || '';
+    if (next === prev) return;
+    this.patchTicket(id, { reporter: next }, 'Reported by: ' + (prev || '—') + ' → ' + (next || '—'));
+  };
+  setCat(id, v) {
+    const t = this.state.tickets.find(x => x.id === id);
+    if (!t || (t.cat || '') === v) return;
+    this.patchTicket(id, { cat: v }, 'Category: ' + (t.cat || '—') + ' → ' + (v || '—'));
+  }
+  setPri(id, v) {
+    const t = this.state.tickets.find(x => x.id === id);
+    if (!t || (t.pri || 'norm') === v) return;
+    this.patchTicket(id, { pri: v }, 'Priority: ' + this.priMeta(t.pri).label + ' → ' + this.priMeta(v).label);
   }
   setLogRef = el => { this.logRef = el; };
   onLogDraft = e => this.setState({ logDraft: e.target.value });
@@ -560,7 +620,7 @@ class Component extends DCLogic {
       t.id === ticketId ? Object.assign({}, t, { log: (t.log || []).filter(e => e.id !== entryId) }) : t);
     this.set({ tickets });
   }
-  selectTicket(id) { this.set({ selectedId: id, logDraft: '' }); }
+  selectTicket(id) { this.set({ selectedId: id, logDraft: '', reporterDraftFor: '', titleDraftFor: '' }); }
 
   // ---------- filtering ----------
   onQuery = e => this.setState({ query: e.target.value });
@@ -790,6 +850,14 @@ class Component extends DCLogic {
         id: sel.id, title: sel.title,
         statusLabel: this.statusMeta(sel.status).chip, statusStyle: this.statusChipStyle(sel.status),
         reporter: sel.reporter || '—', cat: sel.cat || '—', priText: this.priMeta(sel.pri).label,
+        // Raw values, never the display fallbacks: a controlled input showing
+        // '—' would save '—', and a select whose value matches no option shows
+        // the first one and then fires no change event when you pick it.
+        reporterDraft: s.reporterDraftFor === sel.id ? (s.reporterDraft || '') : (sel.reporter || ''),
+        catRaw: sel.cat || '', priRaw: sel.pri || 'norm',
+        onReporter: this.onReporterDraft, onReporterKey: this.onReporterKey, commitReporter: this.commitReporter,
+        onCat: e => this.setCat(sel.id, e.target.value),
+        onPri: e => this.setPri(sel.id, e.target.value),
         loggedAt: new Date(sel.createdAt).toLocaleString([], { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · by IT',
         desc: sel.desc || '', hasDesc: !!sel.desc,
         logCountLabel: (sel.log || []).length + ((sel.log || []).length === 1 ? ' entry' : ' entries'),
@@ -811,8 +879,17 @@ class Component extends DCLogic {
               : 'color:var(--ink-2);background:var(--surface);border:1px solid var(--border)')
         })),
         remove: () => this.removeTicket(sel.id),
-        startEditTitle: () => this.startEditTitle(sel.id, sel.title)
+        titleDraft: s.titleDraftFor === sel.id ? (s.titleDraft || '') : (sel.title || ''),
+        onTitle: this.onTitleDraft, onTitleKey: this.onTitleKey, commitTitle: this.commitTitle
       } : {},
+      // Quiet until you reach for them: the panel should still read as a
+      // record, not a form, so the fields only show their edges on hover.
+      titleStyle: 'width:100%;min-width:0;padding:3px 7px;margin:-3px 0;font-size:15px;font-weight:600;line-height:1.35;font-family:inherit;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:7px;outline:none',
+      titleStyleHover: 'width:100%;min-width:0;padding:3px 7px;margin:-3px 0;font-size:15px;font-weight:600;line-height:1.35;font-family:inherit;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:7px;outline:none'.replace('border:1px solid transparent', 'border:1px solid var(--border-soft)').replace('background:transparent', 'background:var(--surface)') + ';cursor:text',
+      titleStyleFocus: 'width:100%;min-width:0;padding:3px 7px;margin:-3px 0;font-size:15px;font-weight:600;line-height:1.35;font-family:inherit;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:7px;outline:none'.replace('border:1px solid transparent', 'border:1px solid var(--accent)').replace('background:transparent', 'background:var(--surface)'),
+      fieldStyle: 'width:100%;min-width:0;padding:3px 7px;margin:-3px 0;font-size:12.5px;font-weight:500;font-family:inherit;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:6px;outline:none',
+      fieldStyleHover: 'width:100%;min-width:0;padding:3px 7px;margin:-3px 0;font-size:12.5px;font-weight:500;font-family:inherit;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:6px;outline:none'.replace('border:1px solid transparent', 'border:1px solid var(--border-soft)').replace('background:transparent', 'background:var(--surface)') + ';cursor:text',
+      fieldStyleFocus: 'width:100%;min-width:0;padding:3px 7px;margin:-3px 0;font-size:12.5px;font-weight:500;font-family:inherit;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:6px;outline:none'.replace('border:1px solid transparent', 'border:1px solid var(--accent)').replace('background:transparent', 'background:var(--surface)'),
       logDraft: s.logDraft, onLogDraft: this.onLogDraft, onLogKey: this.onLogKey,
       addLog: this.addLog, setLogRef: this.setLogRef,
 
